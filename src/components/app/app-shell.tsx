@@ -24,7 +24,7 @@ import { usePrefs } from "@/components/app/prefs";
 import { AssistenteVirtual } from "@/components/app/assistente";
 
 const NAV = [
-  { to: "/", label: "Painel Principal", icon: LayoutDashboard },
+  { to: "/painel", label: "Painel Principal", icon: LayoutDashboard },
   { to: "/ordens", label: "Mesa de Reparo", icon: Wrench },
   { to: "/orcamentos", label: "Orçamentos", icon: FileText },
   { to: "/vendas", label: "Vendas de Produtos", icon: ShoppingBag },
@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {NAV.map(({ to, label, icon: Icon }) => {
-            const ativo = to === "/" ? path === "/" : path.startsWith(to);
+            const ativo = path.startsWith(to);
             return (
               <Link
                 key={to}
