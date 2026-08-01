@@ -24,7 +24,7 @@ import { usePrefs } from "@/components/app/prefs";
 import { AssistenteVirtual } from "@/components/app/assistente";
 
 const NAV = [
-  { to: "/", label: "Painel Principal", icon: LayoutDashboard },
+  { to: "/painel", label: "Painel Principal", icon: LayoutDashboard },
   { to: "/ordens", label: "Mesa de Reparo", icon: Wrench },
   { to: "/orcamentos", label: "Orçamentos", icon: FileText },
   { to: "/vendas", label: "Vendas de Produtos", icon: ShoppingBag },
