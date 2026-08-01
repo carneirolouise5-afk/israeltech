@@ -17,9 +17,9 @@ import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as FinanceiroRouteImport } from './routes/financeiro'
 import { Route as GarantiasRouteImport } from './routes/garantias'
 import { Route as OrcamentosRouteImport } from './routes/orcamentos'
-import { Route as OrdensRouteImport } from './routes/ordens'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as VendasRouteImport } from './routes/vendas'
+import { Route as AuthenticatedOrdensRouteImport } from './routes/_authenticated/ordens'
 import { Route as AuthenticatedPainelRouteImport } from './routes/_authenticated/painel'
 
 const IndexRoute = IndexRouteImport.update({
@@ -61,11 +61,6 @@ const OrcamentosRoute = OrcamentosRouteImport.update({
   path: '/orcamentos',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OrdensRoute = OrdensRouteImport.update({
-  id: '/ordens',
-  path: '/ordens',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RelatoriosRoute = RelatoriosRouteImport.update({
   id: '/relatorios',
   path: '/relatorios',
@@ -75,6 +70,11 @@ const VendasRoute = VendasRouteImport.update({
   id: '/vendas',
   path: '/vendas',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedOrdensRoute = AuthenticatedOrdensRouteImport.update({
+  id: '/ordens',
+  path: '/ordens',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedPainelRoute = AuthenticatedPainelRouteImport.update({
   id: '/painel',
@@ -90,9 +90,9 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof FinanceiroRoute
   '/garantias': typeof GarantiasRoute
   '/orcamentos': typeof OrcamentosRoute
-  '/ordens': typeof OrdensRoute
   '/relatorios': typeof RelatoriosRoute
   '/vendas': typeof VendasRoute
+  '/ordens': typeof AuthenticatedOrdensRoute
   '/painel': typeof AuthenticatedPainelRoute
 }
 export interface FileRoutesByTo {
@@ -103,9 +103,9 @@ export interface FileRoutesByTo {
   '/financeiro': typeof FinanceiroRoute
   '/garantias': typeof GarantiasRoute
   '/orcamentos': typeof OrcamentosRoute
-  '/ordens': typeof OrdensRoute
   '/relatorios': typeof RelatoriosRoute
   '/vendas': typeof VendasRoute
+  '/ordens': typeof AuthenticatedOrdensRoute
   '/painel': typeof AuthenticatedPainelRoute
 }
 export interface FileRoutesById {
@@ -118,9 +118,9 @@ export interface FileRoutesById {
   '/financeiro': typeof FinanceiroRoute
   '/garantias': typeof GarantiasRoute
   '/orcamentos': typeof OrcamentosRoute
-  '/ordens': typeof OrdensRoute
   '/relatorios': typeof RelatoriosRoute
   '/vendas': typeof VendasRoute
+  '/_authenticated/ordens': typeof AuthenticatedOrdensRoute
   '/_authenticated/painel': typeof AuthenticatedPainelRoute
 }
 export interface FileRouteTypes {
@@ -133,9 +133,9 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/garantias'
     | '/orcamentos'
-    | '/ordens'
     | '/relatorios'
     | '/vendas'
+    | '/ordens'
     | '/painel'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -146,9 +146,9 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/garantias'
     | '/orcamentos'
-    | '/ordens'
     | '/relatorios'
     | '/vendas'
+    | '/ordens'
     | '/painel'
   id:
     | '__root__'
@@ -160,9 +160,9 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/garantias'
     | '/orcamentos'
-    | '/ordens'
     | '/relatorios'
     | '/vendas'
+    | '/_authenticated/ordens'
     | '/_authenticated/painel'
   fileRoutesById: FileRoutesById
 }
@@ -175,7 +175,6 @@ export interface RootRouteChildren {
   FinanceiroRoute: typeof FinanceiroRoute
   GarantiasRoute: typeof GarantiasRoute
   OrcamentosRoute: typeof OrcamentosRoute
-  OrdensRoute: typeof OrdensRoute
   RelatoriosRoute: typeof RelatoriosRoute
   VendasRoute: typeof VendasRoute
 }
@@ -238,13 +237,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrcamentosRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/ordens': {
-      id: '/ordens'
-      path: '/ordens'
-      fullPath: '/ordens'
-      preLoaderRoute: typeof OrdensRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/relatorios': {
       id: '/relatorios'
       path: '/relatorios'
@@ -259,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VendasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/ordens': {
+      id: '/_authenticated/ordens'
+      path: '/ordens'
+      fullPath: '/ordens'
+      preLoaderRoute: typeof AuthenticatedOrdensRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/painel': {
       id: '/_authenticated/painel'
       path: '/painel'
@@ -270,10 +269,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedOrdensRoute: typeof AuthenticatedOrdensRoute
   AuthenticatedPainelRoute: typeof AuthenticatedPainelRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedOrdensRoute: AuthenticatedOrdensRoute,
   AuthenticatedPainelRoute: AuthenticatedPainelRoute,
 }
 
@@ -289,7 +290,6 @@ const rootRouteChildren: RootRouteChildren = {
   FinanceiroRoute: FinanceiroRoute,
   GarantiasRoute: GarantiasRoute,
   OrcamentosRoute: OrcamentosRoute,
-  OrdensRoute: OrdensRoute,
   RelatoriosRoute: RelatoriosRoute,
   VendasRoute: VendasRoute,
 }
