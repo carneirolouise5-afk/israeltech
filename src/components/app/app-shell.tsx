@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
           {NAV.map(({ to, label, icon: Icon }) => {
-            const ativo = to === "/" ? path === "/" : path.startsWith(to);
+            const ativo = path.startsWith(to);
             return (
               <Link
                 key={to}
