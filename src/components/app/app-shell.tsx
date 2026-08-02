@@ -19,7 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { loja, ordens, produtos } from "@/lib/data";
+import { useLista, usePerfil, type Ordem, type Produto } from "@/lib/db";
+import { diasRestantes } from "@/lib/format";
 import { usePrefs } from "@/components/app/prefs";
 import { AssistenteVirtual } from "@/components/app/assistente";
 
@@ -41,12 +42,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [notifAberto, setNotifAberto] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
+  const { data: perfil } = usePerfil();
+  const { data: ordens } = useLista<Ordem>("ordens", "entrada");
+  const { data: produtos } = useLista<Produto>("produtos", "nome", true);
+
   const alertas = [
-    ...ordens
-      .filter((o) => o.previsao <= "2026-07-31" && o.status !== "Entregue")
-      .map((o) => ({ tipo: "Prazo", texto: `${o.id} — ${o.aparelho} com entrega hoje` })),
-    ...produtos
-      .filter((p) => p.estoque <= p.estoqueMinimo)
+    ...(ordens ?? [])
+      .filter((o) => o.previsao && o.status !== "Entregue" && diasRestantes(o.previsao) <= 1)
+      .map((o) => ({ tipo: "Prazo", texto: `${o.numero} — ${o.aparelho} com entrega no limite` })),
+    ...(produtos ?? [])
+      .filter((p) => Number(p.estoque) <= Number(p.estoque_minimo))
       .map((p) => ({ tipo: "Estoque", texto: `${p.nome} abaixo do estoque mínimo` })),
   ];
 
@@ -64,7 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             TC
           </span>
           <div className="min-w-0">
-            <p className="truncate font-display text-sm font-bold">{loja.nome}</p>
+            <p className="truncate font-display text-sm font-bold">{perfil?.nome || "Sua loja"}</p>
             <p className="truncate text-[11px] opacity-60">Painel de gestão</p>
           </div>
           <button
