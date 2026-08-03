@@ -271,14 +271,48 @@ function VendasPage() {
           </div>
           <Selecao
             value={filtroTipo}
-            onChange={(e) => setFiltroTipo(e.target.value as "Todos" | Produto["tipo"])}
+            onChange={(e) => {
+              setFiltroTipo(e.target.value as "Todos" | Produto["tipo"]);
+              if (e.target.value !== "Acessórios") setFiltroSub("Todos");
+            }}
             className="w-44"
           >
             <option value="Todos">Todos os tipos</option>
             <option value="Aparelhos">Aparelhos</option>
             <option value="Acessórios">Acessórios</option>
           </Selecao>
+          {filtroTipo === "Acessórios" && (
+            <Selecao
+              value={filtroSub}
+              onChange={(e) => setFiltroSub(e.target.value)}
+              className="w-52"
+            >
+              <option value="Todos">Todo tipo de acessório</option>
+              {SUBTIPOS_ACESSORIO.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </Selecao>
+          )}
         </div>
+        {porSubtipo.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+            <span className="text-xs font-semibold text-muted-foreground">Acessórios por tipo:</span>
+            {porSubtipo.map(([nome, d]) => (
+              <button
+                key={nome}
+                onClick={() => {
+                  setFiltroTipo("Acessórios");
+                  setFiltroSub(nome);
+                }}
+                className="rounded-full border border-border px-2.5 py-1 text-[11px] font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                {nome} · {d.qtd} itens ({d.itens} un.)
+              </button>
+            ))}
+          </div>
+        )}
       </Painel>
 
       {lista.length === 0 ? (
@@ -308,7 +342,8 @@ function VendasPage() {
                     <td className="px-5 py-3">
                       <p className="font-medium">{p.nome}</p>
                       <p className="text-xs text-muted-foreground">
-                        {p.tipo} · {p.condicao}
+                        {p.tipo}
+                        {p.tipo === "Acessórios" ? ` · ${p.subtipo || "Outros"}` : ""} · {p.condicao}
                         {p.bateria ? ` · bateria ${p.bateria}%` : ""}
                       </p>
                     </td>
