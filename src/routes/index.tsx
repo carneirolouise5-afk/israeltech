@@ -1,468 +1,230 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
-  AlertTriangle,
   ArrowRight,
-  BadgeCheck,
-  CalendarClock,
-  Copy,
-  Eye,
-  FileDown,
-  MessageCircle,
-  PackageCheck,
-  Printer,
+  Clock,
+  Instagram,
+  LayoutDashboard,
+  Mail,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  Sparkles,
   Users,
   Wallet,
   Wrench,
 } from "lucide-react";
-import { PageHeader } from "@/components/app/page-header";
-import { StatCard } from "@/components/app/stat-card";
-import { StatusBadge } from "@/components/app/status-badge";
-import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
-import {
-  brl,
-  brlExato,
-  clientes,
-  dataBr,
-  faturamentoMensal,
-  ordens,
-  produtos,
-  servicosMaisVendidos,
-} from "@/lib/data";
+  urlArquivo,
+  useLista,
+  usePerfil,
+  type Cliente,
+  type Ordem,
+  type Transacao,
+  type Venda,
+} from "@/lib/db";
+import { brl, hojeIso } from "@/lib/format";
 
 export const Route = createFileRoute("/")({
-  component: Dashboard,
+  component: BoasVindas,
   head: () => ({
     meta: [
-      { title: "Painel Principal · TechCare Assistência Técnica" },
+      { title: "Painel da Assistência Técnica · Gestão completa da sua loja" },
       {
         name: "description",
         content:
-          "Dashboard de gestão para assistência técnica: ordens de serviço, orçamentos, vendas, financeiro e garantias em um só painel.",
+          "Ordens de serviço, orçamentos, vendas, financeiro, garantias e assistente com IA lendo os dados reais da sua assistência técnica.",
       },
-      { property: "og:title", content: "Painel Principal · TechCare Assistência Técnica" },
+      { property: "og:title", content: "Painel da Assistência Técnica" },
       {
         property: "og:description",
         content:
-          "Indicadores em tempo real da assistência técnica: reparos na bancada, entregas do dia, lucro e aparelhos aguardando retirada.",
+          "Gestão completa da assistência: bancada, orçamentos, estoque, caixa, garantias e relatórios em um só lugar.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
 });
 
-const emReparo = ordens.filter((o) => o.status === "Em Reparo");
-const prontos = ordens.filter((o) => o.status === "Pronto");
-const entregasHoje = ordens.filter((o) => o.previsao === "2026-07-31" && o.status !== "Entregue");
-const lucroTotal = ordens.reduce((s, o) => s + (o.valor - o.custo), 0);
-const concluidas = ordens.filter((o) => ["Pronto", "Entregue"].includes(o.status));
-const pagas = ordens.filter((o) => o.pago);
+function BoasVindas() {
+  const [logado, setLogado] = useState<boolean | null>(null);
 
-type Monitor = null | "clientes" | "servicos" | "lucro" | "entregas" | "reparo" | "retirada";
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setLogado(!!data.user));
+  }, []);
 
-function Dashboard() {
-  const [monitor, setMonitor] = useState<Monitor>(null);
-  const [aviso, setAviso] = useState<null | (typeof ordens)[number]>(null);
-  const [previa, setPrevia] = useState(false);
+  const ativo = logado === true;
+  const { data: perfil } = usePerfil();
+  const { data: ordens } = useLista<Ordem>("ordens", "entrada");
+  const { data: clientes } = useLista<Cliente>("clientes", "nome", true);
+  const { data: vendas } = useLista<Venda>("vendas", "data");
+  const { data: transacoes } = useLista<Transacao>("transacoes", "data");
+  const [logo, setLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (perfil?.logo_path) urlArquivo(perfil.logo_path).then(setLogo);
+    else setLogo(null);
+  }, [perfil?.logo_path]);
+
+  const mes = hojeIso().slice(0, 7);
+  const abertas = (ordens ?? []).filter((o) => o.status !== "Entregue");
+  const prontas = (ordens ?? []).filter((o) => o.status === "Pronto");
+  const receitaMes =
+    (ordens ?? [])
+      .filter((o) => o.entrada?.startsWith(mes))
+      .reduce((s, o) => s + Number(o.valor), 0) +
+    (vendas ?? []).filter((v) => v.data?.startsWith(mes)).reduce((s, v) => s + Number(v.total), 0);
+  const aReceber = (transacoes ?? [])
+    .filter((t) => t.status === "Pendente")
+    .reduce((s, t) => s + Number(t.valor), 0);
+
+  const contatos = [
+    perfil?.telefone && { icone: Phone, texto: perfil.telefone },
+    perfil?.whatsapp && { icone: Phone, texto: `WhatsApp ${perfil.whatsapp}` },
+    perfil?.email && { icone: Mail, texto: perfil.email },
+    perfil?.endereco && { icone: MapPin, texto: perfil.endereco },
+    perfil?.horario && { icone: Clock, texto: perfil.horario },
+    perfil?.instagram && { icone: Instagram, texto: perfil.instagram },
+  ].filter(Boolean) as { icone: typeof Phone; texto: string }[];
 
   return (
-    <>
-      <PageHeader
-        titulo="Painel Principal"
-        descricao="Tudo o que acontece na sua assistência em poucos segundos — indicadores clicáveis com monitoramento completo."
-        acoes={
-          <>
-            <Button variant="outline" asChild>
-              <Link to="/orcamentos">Novo orçamento</Link>
-            </Button>
-            <Button asChild>
-              <Link to="/ordens">
-                Nova ordem de serviço <ArrowRight className="size-4" />
-              </Link>
-            </Button>
-          </>
-        }
-      />
-
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Clientes"
-          value={252}
-          hint="Clientes ativos na base"
-          variacao={12}
-          icon={<Users className="size-5" />}
-          tone="brand"
-          onClick={() => setMonitor("clientes")}
-        />
-        <StatCard
-          label="Serviço Total"
-          value={ordens.length + 34}
-          hint="Ordens abertas no período"
-          variacao={8}
-          icon={<Wrench className="size-5" />}
-          tone="info"
-          delay={60}
-          onClick={() => setMonitor("servicos")}
-        />
-        <StatCard
-          label="Lucro Total"
-          value={lucroTotal + 12480}
-          format={brl}
-          hint="Lucro líquido consolidado"
-          variacao={17}
-          icon={<Wallet className="size-5" />}
-          tone="success"
-          delay={120}
-          onClick={() => setMonitor("lucro")}
-        />
-        <StatCard
-          label="Entregas do Dia"
-          value={entregasHoje.length}
-          hint="Agendadas para hoje"
-          icon={<CalendarClock className="size-5" />}
-          tone="warning"
-          delay={180}
-          alerta
-          onClick={() => setMonitor("entregas")}
-        />
-        <StatCard
-          label="Em Reparo"
-          value={emReparo.length}
-          hint="Na bancada agora"
-          icon={<Wrench className="size-5" />}
-          tone="brand"
-          delay={240}
-          onClick={() => setMonitor("reparo")}
-        />
-        <StatCard
-          label="Aguardando Retirada"
-          value={prontos.length}
-          hint="Prontos, cliente ainda não buscou"
-          icon={<PackageCheck className="size-5" />}
-          tone="success"
-          delay={300}
-          onClick={() => setMonitor("retirada")}
-        />
-      </section>
-
-      <section className="mt-6 grid gap-6 xl:grid-cols-3">
-        <div className="surface-card animate-rise p-5 xl:col-span-2">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-lg font-bold">Faturamento dos últimos 6 meses</h2>
-              <p className="text-sm text-muted-foreground">Reparos, vendas de loja e despesas</p>
-            </div>
-            <StatusBadge status="Concluído" className="hidden sm:inline-flex" />
-          </div>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={faturamentoMensal}>
-                <defs>
-                  <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.45} />
-                    <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="mes" stroke="var(--muted-foreground)" fontSize={12} />
-                <YAxis
-                  stroke="var(--muted-foreground)"
-                  fontSize={12}
-                  tickFormatter={(v) => `${v / 1000}k`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    background: "var(--popover)",
-                    border: "1px solid var(--border)",
-                    borderRadius: 12,
-                    color: "var(--popover-foreground)",
-                  }}
-                  formatter={(v: number) => brlExato(v)}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="reparos"
-                  name="Reparos"
-                  stroke="var(--primary)"
-                  fill="url(#g1)"
-                  strokeWidth={2.5}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="vendas"
-                  name="Vendas"
-                  stroke="var(--chart-2)"
-                  fill="url(#g2)"
-                  strokeWidth={2.5}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="space-y-6">
-          <div className="surface-card animate-rise p-5">
-            <h2 className="font-display text-lg font-bold">Serviços mais realizados</h2>
-            <div className="mt-4 space-y-3">
-              {servicosMaisVendidos.map((s) => (
-                <div key={s.nome}>
-                  <div className="mb-1 flex justify-between text-sm">
-                    <span className="font-medium">{s.nome}</span>
-                    <span className="tabular-nums text-muted-foreground">{s.qtd}</span>
-                  </div>
-                  <Progress value={(s.qtd / 48) * 100} className="h-2" />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="surface-card animate-alert border-warning/40 p-5">
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-warning-foreground" />
-              <h2 className="font-display text-base font-bold">Alertas importantes</h2>
-            </div>
-            <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-              {entregasHoje.slice(0, 2).map((o) => (
-                <li key={o.id}>
-                  <span className="font-semibold text-foreground">{o.id}</span> — entrega agendada
-                  para hoje ({o.cliente})
-                </li>
-              ))}
-              {produtos
-                .filter((p) => p.estoque <= p.estoqueMinimo)
-                .map((p) => (
-                  <li key={p.id}>
-                    <span className="font-semibold text-foreground">{p.nome}</span> — estoque abaixo
-                    do mínimo ({p.estoque}/{p.estoqueMinimo})
-                  </li>
-                ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Mesa de reparo resumida */}
-      <section className="surface-card animate-rise mt-6 overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-5">
-          <div>
-            <h2 className="font-display text-lg font-bold">Mesa de Reparo</h2>
-            <p className="text-sm text-muted-foreground">
-              Ordens em andamento — altere o status e o sistema avisa o cliente automaticamente
+    <main className="mx-auto w-full max-w-5xl px-5 py-14">
+      <section className="animate-rise rounded-3xl border border-border bg-card p-8 shadow-card sm:p-12">
+        <div className="flex flex-wrap items-center gap-4">
+          {logo ? (
+            <img
+              src={logo}
+              alt={`Logotipo de ${perfil?.nome ?? "sua loja"}`}
+              className="size-16 rounded-2xl object-cover"
+            />
+          ) : (
+            <span className="brand-gradient grid size-16 place-items-center rounded-2xl text-primary-foreground">
+              <Wrench className="size-8" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              {ativo ? "Bem-vindo de volta" : "Painel de gestão para assistência técnica"}
             </p>
+            <h1 className="font-display text-3xl font-bold sm:text-4xl">
+              {perfil?.nome || (ativo ? "Sua assistência técnica" : "Gestão completa da sua loja")}
+            </h1>
+            {perfil?.razao && <p className="text-sm text-muted-foreground">{perfil.razao}</p>}
           </div>
-          <Button variant="outline" asChild>
-            <Link to="/ordens">Ver todas</Link>
-          </Button>
         </div>
-        <ul className="divide-y divide-border">
-          {ordens.slice(0, 5).map((o) => (
-            <li key={o.id} className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-muted/50">
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">
-                  {o.cliente} <span className="text-muted-foreground">· {o.id}</span>
-                </p>
-                <p className="truncate text-sm text-muted-foreground">
-                  {o.aparelho} — {o.problema}
-                </p>
-              </div>
-              <StatusBadge status={o.prioridade} />
-              <StatusBadge status={o.status} />
-              <p className="w-24 text-right font-semibold tabular-nums">{brl(o.valor)}</p>
-              <Button size="sm" variant="secondary" onClick={() => setAviso(o)}>
-                Avisar cliente
-              </Button>
-            </li>
-          ))}
-        </ul>
+
+        <p className="mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          {ativo
+            ? "Continue de onde parou: bancada, orçamentos, estoque, caixa, garantias e relatórios sempre com os dados reais da sua loja."
+            : "Controle ordens de serviço, orçamentos, vendas, financeiro e garantias em um só lugar — com PDFs, avisos por WhatsApp e um assistente que lê os dados da sua loja. Entre para começar."}
+        </p>
+
+        <div className="mt-7 flex flex-wrap gap-3">
+          {ativo ? (
+            <>
+              <Link
+                to="/painel"
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+              >
+                <LayoutDashboard className="size-4" /> Abrir meu painel
+              </Link>
+              <Link
+                to="/ordens"
+                className="inline-flex items-center gap-2 rounded-xl border border-input bg-card px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                Mesa de reparo <ArrowRight className="size-4" />
+              </Link>
+            </>
+          ) : (
+            <Link
+              to="/auth"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
+            >
+              Entrar no painel <ArrowRight className="size-4" />
+            </Link>
+          )}
+        </div>
       </section>
 
-      {/* Monitoramento completo */}
-      <Dialog open={monitor !== null} onOpenChange={(v) => !v && setMonitor(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Monitoramento Completo</DialogTitle>
-            <DialogDescription>
-              Detalhamento do indicador selecionado, com o que já foi concluído e o que já foi pago.
-            </DialogDescription>
-          </DialogHeader>
-
-          {monitor === "clientes" && (
-            <ul className="divide-y divide-border">
-              {clientes.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <span>
-                    <span className="font-semibold">{c.nome}</span>
-                    <span className="block text-muted-foreground">
-                      {c.telefone} · {c.ordens} ordens · cliente desde {dataBr(c.desde)}
-                    </span>
-                  </span>
-                  <span className="font-semibold tabular-nums">{brl(c.totalGasto)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {monitor === "servicos" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-border p-3">
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">Concluído</p>
-                  <p className="font-display text-2xl font-bold">{concluidas.length}</p>
-                </div>
-                <div className="rounded-xl border border-border p-3">
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">Pago</p>
-                  <p className="font-display text-2xl font-bold">{pagas.length}</p>
-                </div>
-              </div>
-              <ul className="divide-y divide-border">
-                {ordens.map((o) => (
-                  <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                    <span className="min-w-0">
-                      <span className="font-semibold">{o.id}</span> — {o.cliente}
-                      <span className="block truncate text-muted-foreground">{o.aparelho}</span>
-                    </span>
-                    <span className="flex items-center gap-2">
-                      <StatusBadge status={o.status} />
-                      {o.pago && <StatusBadge status="Pago" />}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+      {ativo && (
+        <section className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              icone: Users,
+              rotulo: "Clientes cadastrados",
+              valor: String((clientes ?? []).length),
+              nota: "base real da sua loja",
+            },
+            {
+              icone: Wrench,
+              rotulo: "Ordens em andamento",
+              valor: String(abertas.length),
+              nota: `${prontas.length} aguardando retirada`,
+            },
+            {
+              icone: Wallet,
+              rotulo: "Faturamento do mês",
+              valor: brl(receitaMes),
+              nota: "reparos + vendas",
+            },
+            {
+              icone: ShieldCheck,
+              rotulo: "A receber",
+              valor: brl(aReceber),
+              nota: "lançamentos pendentes",
+            },
+          ].map((k) => (
+            <div key={k.rotulo} className="animate-rise rounded-2xl border border-border bg-card p-4 shadow-card">
+              <k.icone className="size-5 text-primary" />
+              <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {k.rotulo}
+              </p>
+              <p className="font-display text-2xl font-bold tabular-nums">{k.valor}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{k.nota}</p>
             </div>
-          )}
+          ))}
+        </section>
+      )}
 
-          {monitor === "lucro" && (
-            <ul className="divide-y divide-border">
-              {ordens.map((o) => (
-                <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                  <span>
-                    <span className="font-semibold">{o.id}</span> — {o.cliente}
-                    <span className="block text-muted-foreground">
-                      Cobrado {brl(o.valor)} · custo {brl(o.custo)}
-                    </span>
-                  </span>
-                  <span className="font-semibold tabular-nums text-success">
-                    {brl(o.valor - o.custo)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+      {ativo && contatos.length > 0 && (
+        <section className="animate-rise mt-6 rounded-2xl border border-border bg-card p-6 shadow-card">
+          <h2 className="font-display text-base font-bold">Dados da sua loja</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Essas informações aparecem nos PDFs de orçamento, ordem de serviço e garantia. Ajuste em
+            Perfil da Loja.
+          </p>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {contatos.map((c) => (
+              <li key={c.texto} className="flex items-center gap-2 text-sm">
+                <c.icone className="size-4 shrink-0 text-primary" />
+                <span className="truncate">{c.texto}</span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            to="/configuracoes"
+            className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary"
+          >
+            Editar perfil da loja <ArrowRight className="size-4" />
+          </Link>
+        </section>
+      )}
 
-          {(monitor === "entregas" || monitor === "reparo" || monitor === "retirada") && (
-            <ul className="divide-y divide-border">
-              {(monitor === "entregas" ? entregasHoje : monitor === "reparo" ? emReparo : prontos).map(
-                (o) => (
-                  <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                    <span>
-                      <span className="font-semibold">{o.cliente}</span>
-                      <span className="block text-muted-foreground">
-                        {o.aparelho} · previsão {dataBr(o.previsao)} · técnico {o.tecnico}
-                      </span>
-                    </span>
-                    <StatusBadge status={o.status} />
-                  </li>
-                ),
-              )}
-            </ul>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Aviso automático ao cliente */}
-      <Dialog
-        open={aviso !== null}
-        onOpenChange={(v) => {
-          if (!v) {
-            setAviso(null);
-            setPrevia(false);
-          }
-        }}
-      >
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Mensagem gerada automaticamente</DialogTitle>
-            <DialogDescription>
-              Status alterado para “Pronto” — o sistema montou a mensagem com nome, valor e link de
-              acompanhamento.
-            </DialogDescription>
-          </DialogHeader>
-
-          {aviso && (
-            <div className="space-y-4">
-              <div className="rounded-xl border border-border bg-muted/60 p-4 text-sm leading-relaxed whitespace-pre-line">
-                {`Olá ${aviso.cliente}! Seu ${aviso.aparelho} está pronto para retirada 🎉
-Valor a pagar: ${brlExato(aviso.valor)}
-Acompanhe todos os detalhes: techcare.com.br/os/${aviso.id.toLowerCase()}`}
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                <Button variant="outline" size="sm">
-                  <Copy className="size-4" /> Copiar link
-                </Button>
-                <Button variant="outline" size="sm">
-                  <FileDown className="size-4" /> Gerar PDF
-                </Button>
-                <Button variant="outline" size="sm">
-                  <Printer className="size-4" /> Imprimir
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => setPrevia((v) => !v)}>
-                  <Eye className="size-4" /> Gerar prévia
-                </Button>
-              </div>
-
-              {previa && (
-                <div className="animate-rise rounded-xl border border-border p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    Prévia da página de acompanhamento
-                  </p>
-                  <div className="mt-3 space-y-2 text-sm">
-                    <p className="font-display text-base font-bold">{aviso.aparelho}</p>
-                    <p className="text-muted-foreground">Problema: {aviso.problema}</p>
-                    <p className="text-muted-foreground">Técnico responsável: {aviso.tecnico}</p>
-                    <div className="flex items-center gap-2 pt-1">
-                      <BadgeCheck className="size-4 text-success" />
-                      <span className="font-semibold">Serviço concluído e testado</span>
-                    </div>
-                    <Progress value={100} className="h-2" />
-                  </div>
-                </div>
-              )}
-
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-                <Button variant="ghost" onClick={() => setAviso(null)}>
-                  Cancelar
-                </Button>
-                <Button variant="outline">
-                  <MessageCircle className="size-4" /> Apenas contatar
-                </Button>
-                <Button>Apenas avisar cliente</Button>
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-    </>
+      <section className="mt-6 grid gap-3 sm:grid-cols-3">
+        {[
+          ["Bancada e orçamentos", "Ordens com status, prazo, técnico e aviso automático no WhatsApp."],
+          ["Vendas e estoque", "Aparelhos e acessórios separados por tipo, com baixa automática."],
+          ["Relatórios e IA", "Exportação completa do período e assistente que lê seus dados."],
+        ].map(([titulo, desc]) => (
+          <div key={titulo} className="rounded-2xl border border-border bg-card p-5">
+            <Sparkles className="size-5 text-primary" />
+            <p className="mt-2 font-display text-sm font-bold">{titulo}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{desc}</p>
+          </div>
+        ))}
+      </section>
+    </main>
   );
 }

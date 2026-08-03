@@ -75,10 +75,27 @@ export interface CategoriaProduto {
   nome: string;
 }
 
+/** Tipos específicos de acessório para deixar o estoque organizado por categoria real. */
+export const SUBTIPOS_ACESSORIO = [
+  "Capa",
+  "Película",
+  "Carregador",
+  "Cabo",
+  "Fone de ouvido",
+  "Caixa de som",
+  "Power bank",
+  "Suporte / Tripé",
+  "Smartwatch",
+  "Cartão de memória",
+  "Peça de reposição",
+  "Outros",
+] as const;
+
 export interface Produto {
   id: string;
   nome: string;
   tipo: "Aparelhos" | "Acessórios";
+  subtipo: string;
   categoria_id: string | null;
   condicao: "Novo" | "Usado";
   custo: number;
