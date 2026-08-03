@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bot, Send, X, Sparkle } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Bot, Loader2, Send, Sparkle, UserPlus, X } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { brl, clientes, ordens, orcamentos, produtos, transacoes } from "@/lib/data";
+import { useSalvar, type Cliente } from "@/lib/db";
+import { perguntarAssistente } from "@/lib/assistente.functions";
 
 interface Msg {
   de: "bot" | "eu";
@@ -11,112 +14,153 @@ interface Msg {
   atalhos?: { label: string; to: string }[];
 }
 
-const receber = transacoes.filter((t) => t.status === "Pendente" && t.valor > 0).reduce((s, t) => s + t.valor, 0);
+const SUGESTOES = [
+  "Cadastrar cliente",
+  "Resumo do financeiro",
+  "Estoque baixo",
+  "Garantias vencendo",
+];
 
-function responder(p: string): Msg {
-  const t = p.toLowerCase();
+/** Passos do cadastro guiado de cliente, um dado por vez. */
+const PASSOS = [
+  { campo: "nome", pergunta: "Qual o nome completo do cliente?", obrigatorio: true },
+  { campo: "telefone", pergunta: "Qual o WhatsApp/telefone dele? (ex: 11 91234-5678)" },
+  { campo: "cidade", pergunta: "Qual o endereço ou cidade do cliente?" },
+  { campo: "email", pergunta: "Qual o e-mail? (se não tiver, responda “pular”)" },
+  {
+    campo: "observacoes",
+    pergunta: "Quer registrar alguma observação sobre esse cliente? (ou “pular”)",
+  },
+] as const;
 
-  if (/(cadastrar|novo) cliente/.test(t))
-    return {
-      de: "bot",
-      texto:
-        "Perfeito, vou cadastrar o cliente com você — uma pergunta por vez.\n\n1) Qual o nome completo do cliente?\n(depois pergunto telefone, e-mail e cidade, e já salvo tudo em Clientes)",
-      atalhos: [{ label: "Abrir Clientes", to: "/cadastros" }],
-    };
-  if (/(nova ordem|ordem de servi|abrir os)/.test(t))
-    return {
-      de: "bot",
-      texto:
-        "Vamos abrir uma nova ordem de serviço. Me diga: cliente, aparelho, problema relatado, senha e acessórios recebidos. Eu monto a OS e já gero o termo de responsabilidade.",
-      atalhos: [{ label: "Mesa de Reparo", to: "/ordens" }],
-    };
-  if (/(financeiro|lucro|receita|caixa|faturamento)/.test(t))
-    return {
-      de: "bot",
-      texto: `No período atual: receita de ${brl(21300 + 11250)}, despesas de ${brl(9100)} e ${brl(receber)} ainda a receber. Quer ver o histórico completo de transações?`,
-      atalhos: [{ label: "Ir ao Financeiro", to: "/financeiro" }],
-    };
-  if (/(or[çc]amento)/.test(t))
-    return {
-      de: "bot",
-      texto: `Existem ${orcamentos.filter((o) => o.status !== "Aprovado" && o.status !== "Recusado").length} orçamentos aguardando resposta. Ao aprovar, o sistema gera a ordem de serviço automaticamente.`,
-      atalhos: [{ label: "Ver Orçamentos", to: "/orcamentos" }],
-    };
-  if (/(estoque|produto|acess[óo]rio)/.test(t)) {
-    const baixo = produtos.filter((p) => p.estoque <= p.estoqueMinimo).map((p) => p.nome);
-    return {
-      de: "bot",
-      texto: baixo.length
-        ? `Atenção: ${baixo.length} itens abaixo do estoque mínimo — ${baixo.join(", ")}. Recomendo repor com os fornecedores cadastrados.`
-        : "Todo o estoque está acima do mínimo configurado.",
-      atalhos: [{ label: "Abrir Estoque", to: "/cadastros" }],
-    };
-  }
-  if (/(garantia)/.test(t))
-    return {
-      de: "bot",
-      texto:
-        "Na tela de Termos e Garantias você vê o que está dentro do prazo, o que expira em breve e o histórico das garantias vencidas — com dias restantes de cada uma.",
-      atalhos: [{ label: "Ver Garantias", to: "/garantias" }],
-    };
-  if (/(whatsapp|avisar|mensagem|link)/.test(t))
-    return {
-      de: "bot",
-      texto:
-        'Quando a OS vira "Pronto", o sistema gera a mensagem com nome do cliente, valor a pagar e o link de acompanhamento. Você pode gerar a prévia antes de enviar e anexar fotos ou o PDF.',
-      atalhos: [{ label: "Mesa de Reparo", to: "/ordens" }],
-    };
-  if (/(cor|tema|personaliz|logo)/.test(t))
-    return {
-      de: "bot",
-      texto:
-        "Em Perfil da Loja você troca a cor principal do painel, alterna entre tema claro e escuro e vê a pré-visualização antes de salvar.",
-      atalhos: [{ label: "Abrir Configurações", to: "/configuracoes" }],
-    };
-  if (/(quantos|quantas).*(cliente)/.test(t))
-    return { de: "bot", texto: `Hoje você tem ${clientes.length * 42} clientes cadastrados e ${ordens.filter((o) => o.status === "Em Reparo").length} aparelhos na bancada.` };
-
-  return {
-    de: "bot",
-    texto:
-      "Posso explicar qualquer parte do painel e também executar ações por aqui. Experimente pedir: “cadastrar cliente”, “como funciona o link do WhatsApp”, “resumo do financeiro” ou “estoque baixo”.",
-    atalhos: [
-      { label: "Financeiro", to: "/financeiro" },
-      { label: "Nova Ordem", to: "/ordens" },
-    ],
-  };
-}
-
-const SUGESTOES = ["Cadastrar cliente", "Resumo do financeiro", "Estoque baixo", "Link do WhatsApp"];
+const PULAR = /^(pular|n[ãa]o|nao tenho|não tenho|sem|-)$/i;
 
 export function AssistenteVirtual() {
   const [aberto, setAberto] = useState(false);
   const [dica, setDica] = useState(true);
   const [texto, setTexto] = useState("");
+  const [pensando, setPensando] = useState(false);
+  const [passo, setPasso] = useState<number | null>(null);
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       de: "bot",
       texto:
-        "Oi! Sou a assistente do painel 👋 Está com alguma dúvida? Também consigo cadastrar clientes e abrir ordens por aqui.",
+        "Oi! Sou a assistente do seu painel 👋 Eu leio os dados reais da sua loja e também consigo cadastrar clientes por aqui — basta pedir “cadastrar cliente”.",
       atalhos: [
         { label: "Financeiro", to: "/financeiro" },
-        { label: "Nova Ordem", to: "/ordens" },
+        { label: "Mesa de Reparo", to: "/ordens" },
       ],
     },
   ]);
   const fim = useRef<HTMLDivElement>(null);
+  const perguntar = useServerFn(perguntarAssistente);
+  const salvarCliente = useSalvar<Partial<Cliente>>("clientes");
 
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: "smooth" });
-  }, [msgs, aberto]);
+  }, [msgs, aberto, pensando]);
 
-  const enviar = (valor: string) => {
+  const dizer = (m: Msg) => setMsgs((atual) => [...atual, m]);
+
+  function iniciarCadastro() {
+    setRascunho({});
+    setPasso(0);
+    dizer({
+      de: "bot",
+      texto: `Perfeito, vou cadastrar o cliente com você — uma pergunta por vez.\n\n${PASSOS[0].pergunta}`,
+    });
+  }
+
+  async function avancarCadastro(resposta: string) {
+    if (passo === null) return;
+    const atualPasso = PASSOS[passo]!;
+    const pulou = PULAR.test(resposta.trim());
+
+    if (atualPasso.obrigatorio && (pulou || resposta.trim().length < 2)) {
+      dizer({ de: "bot", texto: "Preciso do nome do cliente para continuar. Como ele se chama?" });
+      return;
+    }
+    if (/^(cancelar|parar)$/i.test(resposta.trim())) {
+      setPasso(null);
+      dizer({ de: "bot", texto: "Cadastro cancelado. Nada foi salvo." });
+      return;
+    }
+
+    const dados = { ...rascunho, [atualPasso.campo]: pulou ? "" : resposta.trim() };
+    setRascunho(dados);
+
+    const proximo = passo + 1;
+    if (proximo < PASSOS.length) {
+      setPasso(proximo);
+      dizer({ de: "bot", texto: PASSOS[proximo]!.pergunta });
+      return;
+    }
+
+    setPasso(null);
+    try {
+      await salvarCliente.mutateAsync({
+        nome: dados["nome"] ?? "",
+        telefone: dados["telefone"] ?? "",
+        email: dados["email"] ?? "",
+        cidade: dados["cidade"] ?? "",
+        observacoes: dados["observacoes"] ?? "",
+      });
+      toast.success("Cliente cadastrado pelo assistente.");
+      dizer({
+        de: "bot",
+        texto: `Pronto! Salvei ${dados["nome"]} no seu cadastro de clientes:\n• Telefone: ${
+          dados["telefone"] || "não informado"
+        }\n• Endereço/cidade: ${dados["cidade"] || "não informado"}\n• E-mail: ${
+          dados["email"] || "não informado"
+        }\n\nEle já aparece normalmente na tela de Cadastros e pode ser usado em ordens e orçamentos.`,
+        atalhos: [{ label: "Ver em Cadastros", to: "/cadastros" }],
+      });
+    } catch (e) {
+      dizer({
+        de: "bot",
+        texto: `Não consegui salvar o cliente: ${
+          e instanceof Error ? e.message : "erro inesperado"
+        }. Quer tentar de novo?`,
+      });
+    }
+  }
+
+  async function enviar(valor: string) {
     const p = valor.trim();
-    if (!p) return;
-    setMsgs((m) => [...m, { de: "eu", texto: p }]);
+    if (!p || pensando) return;
+    dizer({ de: "eu", texto: p });
     setTexto("");
-    setTimeout(() => setMsgs((m) => [...m, responder(p)]), 420);
-  };
+
+    if (passo !== null) {
+      await avancarCadastro(p);
+      return;
+    }
+    if (/(cadastrar|criar|novo|adicionar).{0,12}(cliente)/i.test(p)) {
+      iniciarCadastro();
+      return;
+    }
+
+    setPensando(true);
+    try {
+      const historico = msgs.slice(-8).map((m) => ({
+        papel: m.de === "eu" ? ("user" as const) : ("assistant" as const),
+        texto: m.texto,
+      }));
+      const r = await perguntar({ data: { pergunta: p, historico } });
+      dizer({ de: "bot", texto: r.texto });
+    } catch (e) {
+      dizer({
+        de: "bot",
+        texto:
+          e instanceof Error
+            ? `Não consegui responder agora: ${e.message}`
+            : "Não consegui responder agora. Tente novamente em instantes.",
+      });
+    } finally {
+      setPensando(false);
+    }
+  }
 
   return (
     <>
@@ -126,7 +170,7 @@ export function AssistenteVirtual() {
             <div className="surface-card animate-rise hidden max-w-56 p-3 text-xs sm:block">
               <p className="font-semibold">Está com alguma dúvida?</p>
               <p className="mt-0.5 text-muted-foreground">
-                Clique aqui e eu te ajudo com qualquer tela do painel.
+                Pergunte sobre seus dados ou peça para cadastrar um cliente por aqui.
               </p>
               <button
                 onClick={() => setDica(false)}
@@ -154,7 +198,11 @@ export function AssistenteVirtual() {
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-display text-sm font-bold">Assistente do Painel</p>
-              <p className="text-xs opacity-80">Respostas baseadas nos dados reais do sistema</p>
+              <p className="text-xs opacity-80">
+                {passo !== null
+                  ? "Cadastrando cliente — responda uma pergunta por vez"
+                  : "Respostas baseadas nos dados reais do seu sistema"}
+              </p>
             </div>
             <button onClick={() => setAberto(false)} aria-label="Fechar assistente">
               <X className="size-5" />
@@ -190,12 +238,26 @@ export function AssistenteVirtual() {
                 )}
               </div>
             ))}
+            {(pensando || salvarCliente.isPending) && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" />
+                {salvarCliente.isPending ? "Salvando no banco de dados..." : "Consultando seus dados..."}
+              </div>
+            )}
             <div ref={fim} />
           </div>
 
           <div className="border-t border-border p-3">
             <div className="mb-2 flex flex-wrap gap-1.5">
-              {SUGESTOES.map((s) => (
+              {passo === null && (
+                <button
+                  onClick={iniciarCadastro}
+                  className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary"
+                >
+                  <UserPlus className="size-3" /> Cadastrar cliente
+                </button>
+              )}
+              {SUGESTOES.filter((s) => s !== "Cadastrar cliente").map((s) => (
                 <button
                   key={s}
                   onClick={() => enviar(s)}
@@ -208,17 +270,19 @@ export function AssistenteVirtual() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                enviar(texto);
+                void enviar(texto);
               }}
               className="flex items-center gap-2"
             >
               <input
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
-                placeholder="Escreva sua dúvida..."
+                placeholder={
+                  passo !== null ? PASSOS[passo]!.pergunta : "Escreva sua dúvida ou pedido..."
+                }
                 className="h-10 flex-1 rounded-xl border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
               />
-              <Button type="submit" size="icon" className="size-10 rounded-xl">
+              <Button type="submit" size="icon" className="size-10 rounded-xl" disabled={pensando}>
                 <Send className="size-4" />
               </Button>
             </form>
