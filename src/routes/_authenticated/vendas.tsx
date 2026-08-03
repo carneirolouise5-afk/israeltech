@@ -451,6 +451,21 @@ function VendasPage() {
               <option value="Acessórios">Acessórios</option>
             </Selecao>
           </Campo>
+          {formProduto.tipo === "Acessórios" && (
+            <Campo rotulo="Tipo de acessório *">
+              <Selecao
+                value={formProduto.subtipo}
+                onChange={(e) => setFormProduto({ ...formProduto, subtipo: e.target.value })}
+              >
+                <option value="">Selecione o tipo</option>
+                {SUBTIPOS_ACESSORIO.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </Selecao>
+            </Campo>
+          )}
           <Campo rotulo="Classificação">
             <Selecao
               value={formProduto.categoria_id ?? ""}
