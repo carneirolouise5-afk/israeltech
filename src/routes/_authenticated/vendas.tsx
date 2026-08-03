@@ -92,6 +92,7 @@ function VendasPage() {
 
   const [busca, setBusca] = useState("");
   const [filtroTipo, setFiltroTipo] = useState<"Todos" | Produto["tipo"]>("Todos");
+  const [filtroSub, setFiltroSub] = useState("Todos");
   const [abertoProduto, setAbertoProduto] = useState(false);
   const [formProduto, setFormProduto] = useState<typeof PRODUTO_VAZIO & { id?: string }>(PRODUTO_VAZIO);
   const [abertoVenda, setAbertoVenda] = useState(false);
@@ -114,9 +115,24 @@ function VendasPage() {
     return (produtos ?? []).filter(
       (p) =>
         (filtroTipo === "Todos" || p.tipo === filtroTipo) &&
-        (!termo || `${p.nome} ${caminho(p.categoria_id)}`.toLowerCase().includes(termo)),
+        (filtroSub === "Todos" || (p.subtipo || "Outros") === filtroSub) &&
+        (!termo ||
+          `${p.nome} ${p.subtipo} ${caminho(p.categoria_id)}`.toLowerCase().includes(termo)),
     );
-  }, [produtos, busca, filtroTipo, categorias]);
+  }, [produtos, busca, filtroTipo, filtroSub, categorias]);
+
+  /** Quantos acessórios existem em cada tipo — visão separada e detalhada por tipo. */
+  const porSubtipo = useMemo(() => {
+    const mapa = new Map<string, { qtd: number; itens: number }>();
+    (produtos ?? [])
+      .filter((p) => p.tipo === "Acessórios")
+      .forEach((p) => {
+        const chave = p.subtipo || "Outros";
+        const atual = mapa.get(chave) ?? { qtd: 0, itens: 0 };
+        mapa.set(chave, { qtd: atual.qtd + 1, itens: atual.itens + Number(p.estoque) });
+      });
+    return [...mapa.entries()].sort((a, b) => b[1].itens - a[1].itens);
+  }, [produtos]);
 
   const resumo = useMemo(() => {
     const p = produtos ?? [];
@@ -144,6 +160,7 @@ function VendasPage() {
     try {
       await salvarProduto.mutateAsync({
         ...formProduto,
+        subtipo: formProduto.tipo === "Acessórios" ? formProduto.subtipo || "Outros" : "",
         custo: Number(formProduto.custo) || 0,
         venda: Number(formProduto.venda) || 0,
         estoque: Number(formProduto.estoque) || 0,
