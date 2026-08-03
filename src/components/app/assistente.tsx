@@ -22,7 +22,7 @@ const SUGESTOES = [
 ];
 
 /** Passos do cadastro guiado de cliente, um dado por vez. */
-const PASSOS = [
+const PASSOS: { campo: string; pergunta: string; obrigatorio?: boolean }[] = [
   { campo: "nome", pergunta: "Qual o nome completo do cliente?", obrigatorio: true },
   { campo: "telefone", pergunta: "Qual o WhatsApp/telefone dele? (ex: 11 91234-5678)" },
   { campo: "cidade", pergunta: "Qual o endereço ou cidade do cliente?" },
@@ -31,7 +31,7 @@ const PASSOS = [
     campo: "observacoes",
     pergunta: "Quer registrar alguma observação sobre esse cliente? (ou “pular”)",
   },
-] as const;
+];
 
 const PULAR = /^(pular|n[ãa]o|nao tenho|não tenho|sem|-)$/i;
 
