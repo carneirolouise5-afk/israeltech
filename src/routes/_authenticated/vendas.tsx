@@ -16,6 +16,7 @@ import {
   Vazio,
 } from "@/components/app/ui-kit";
 import {
+  SUBTIPOS_ACESSORIO,
   useLista,
   usePerfil,
   useRemover,
@@ -55,6 +56,7 @@ const PAGAMENTOS = ["Pix", "Dinheiro", "Crédito", "Débito", "Boleto"] as const
 const PRODUTO_VAZIO = {
   nome: "",
   tipo: "Acessórios" as Produto["tipo"],
+  subtipo: "",
   categoria_id: null as string | null,
   condicao: "Novo" as Produto["condicao"],
   custo: 0,
