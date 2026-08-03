@@ -68,7 +68,7 @@ export function AssistenteVirtual() {
     setPasso(0);
     dizer({
       de: "bot",
-      texto: `Perfeito, vou cadastrar o cliente com você — uma pergunta por vez.\n\n${PASSOS[0].pergunta}`,
+      texto: `Perfeito, vou cadastrar o cliente com você — uma pergunta por vez.\n\n${PASSOS[0]!.pergunta}`,
     });
   }
 
