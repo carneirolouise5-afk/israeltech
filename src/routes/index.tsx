@@ -36,11 +36,11 @@ export const Route = createFileRoute("/")({
         content:
           "Ordens de serviço, orçamentos, vendas, financeiro, garantias e assistente com IA lendo os dados reais da sua assistência técnica.",
       },
-      { property: "og:title", content: "Painel da Assistência Técnica" },
+      { property: "og:title", content: "Painel da Assistência Técnica · Gestão completa da sua loja" },
       {
         property: "og:description",
         content:
-          "Gestão completa da assistência: bancada, orçamentos, estoque, caixa, garantias e relatórios em um só lugar.",
+          "Ordens de serviço, orçamentos, vendas, financeiro, garantias e assistente com IA lendo os dados reais da sua assistência técnica.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

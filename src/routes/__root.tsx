@@ -80,20 +80,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "TechCare · Sistema de Gestão para Assistência Técnica" },
+      { title: "Painel da Assistência Técnica · Gestão completa da sua loja" },
       {
         name: "description",
         content:
-          "Painel completo de gestão para assistências técnicas: ordens de serviço, orçamentos, vendas, financeiro e garantias.",
+          "Ordens de serviço, orçamentos, vendas, financeiro, garantias e assistente com IA lendo os dados reais da sua assistência técnica.",
       },
       { name: "author", content: "TechCare" },
-      { property: "og:title", content: "TechCare · Sistema de Gestão para Assistência Técnica" },
+      { property: "og:title", content: "Painel da Assistência Técnica · Gestão completa da sua loja" },
       {
         property: "og:description",
-        content: "Ordens de serviço, orçamentos, vendas, financeiro e garantias em um único painel.",
+        content: "Ordens de serviço, orçamentos, vendas, financeiro, garantias e assistente com IA lendo os dados reais da sua assistência técnica.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Painel da Assistência Técnica · Gestão completa da sua loja" },
+      { name: "twitter:description", content: "Ordens de serviço, orçamentos, vendas, financeiro, garantias e assistente com IA lendo os dados reais da sua assistência técnica." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3c918c82-3973-4580-8466-7ef5f520e368/id-preview-dd6c9dfb--ea8bc089-1809-4979-bbb1-a72428690256.lovable.app-1785718996497.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/3c918c82-3973-4580-8466-7ef5f520e368/id-preview-dd6c9dfb--ea8bc089-1809-4979-bbb1-a72428690256.lovable.app-1785718996497.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -103,7 +107,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap",
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
   shellComponent: RootShell,
