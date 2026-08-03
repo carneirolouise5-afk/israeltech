@@ -157,6 +157,10 @@ function VendasPage() {
       toast.error("Informe o nome do produto.");
       return;
     }
+    if (formProduto.tipo === "Acessórios" && !formProduto.subtipo) {
+      toast.error("Escolha o tipo do acessório (Capa, Carregador, Película...).");
+      return;
+    }
     try {
       await salvarProduto.mutateAsync({
         ...formProduto,
