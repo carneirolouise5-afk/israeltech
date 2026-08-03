@@ -401,6 +401,7 @@ export type Database = {
           estoque_minimo: number
           id: string
           nome: string
+          subtipo: string
           tipo: string
           updated_at: string
           user_id: string
@@ -417,6 +418,7 @@ export type Database = {
           estoque_minimo?: number
           id?: string
           nome: string
+          subtipo?: string
           tipo?: string
           updated_at?: string
           user_id: string
@@ -433,6 +435,7 @@ export type Database = {
           estoque_minimo?: number
           id?: string
           nome?: string
+          subtipo?: string
           tipo?: string
           updated_at?: string
           user_id?: string
