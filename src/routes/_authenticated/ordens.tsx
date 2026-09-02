@@ -518,15 +518,21 @@ function OrdensPage() {
               ))}
             </Selecao>
           </Campo>
-          <Campo rotulo="Pagamento">
-            <Selecao
-              value={form.pago ? "sim" : "nao"}
-              onChange={(e) => setForm({ ...form, pago: e.target.value === "sim" })}
-            >
-              <option value="nao">A receber</option>
-              <option value="sim">Pago</option>
-            </Selecao>
+          <Campo rotulo="Valor já pago (R$)">
+            <Entrada
+              type="number"
+              min={0}
+              value={form.valor_pago}
+              onChange={(e) => setForm({ ...form, valor_pago: Number(e.target.value) })}
+            />
           </Campo>
+          <p className="sm:col-span-2 text-xs text-muted-foreground">
+            Saldo devedor desta ordem:{" "}
+            <strong className="text-warning">
+              {brlExato(Math.max(0, Number(form.valor || 0) - Number(form.valor_pago || 0)))}
+            </strong>
+            . Pagamentos parciais podem ser lançados depois pelo botão “Pagamento” no cartão da OS.
+          </p>
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
@@ -535,6 +541,67 @@ function OrdensPage() {
           </Botao>
           <Botao onClick={gravar} disabled={salvar.isPending}>
             {form.id ? "Salvar alterações" : "Criar ordem"}
+          </Botao>
+        </div>
+      </Modal>
+
+      <Modal
+        aberto={!!ordemPagamento}
+        onFechar={() => setOrdemPagamento(null)}
+        titulo={`Registrar pagamento · ${ordemPagamento?.numero ?? ""}`}
+        descricao={
+          ordemPagamento
+            ? `${ordemPagamento.cliente_nome} · serviço de ${brlExato(Number(ordemPagamento.valor))} · já pago ${brlExato(Number(ordemPagamento.valor_pago || 0))} · saldo devedor ${brlExato(saldoOrdem(ordemPagamento))}`
+            : ""
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo rotulo="Valor recebido agora (R$)">
+            <Entrada
+              type="number"
+              min={0}
+              value={formPag.valor}
+              onChange={(e) => setFormPag({ ...formPag, valor: Number(e.target.value) })}
+            />
+          </Campo>
+          <Campo rotulo="Forma de pagamento">
+            <Selecao
+              value={formPag.pagamento}
+              onChange={(e) =>
+                setFormPag({ ...formPag, pagamento: e.target.value as Transacao["pagamento"] })
+              }
+            >
+              {PAGAMENTOS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Selecao>
+          </Campo>
+          <Campo rotulo="Data do pagamento">
+            <Entrada
+              type="date"
+              value={formPag.data}
+              onChange={(e) => setFormPag({ ...formPag, data: e.target.value })}
+            />
+          </Campo>
+          <div className="flex items-end">
+            <Botao
+              variante="contorno"
+              onClick={() =>
+                ordemPagamento && setFormPag({ ...formPag, valor: saldoOrdem(ordemPagamento) })
+              }
+            >
+              Quitar valor total
+            </Botao>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Botao variante="contorno" onClick={() => setOrdemPagamento(null)}>
+            Cancelar
+          </Botao>
+          <Botao onClick={gravarPagamento} disabled={salvar.isPending || salvarTransacao.isPending}>
+            Registrar pagamento
           </Botao>
         </div>
       </Modal>
