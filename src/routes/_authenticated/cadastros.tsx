@@ -190,6 +190,9 @@ function CadastrosPage() {
             <TabsTrigger value="fornecedores">
               <Truck className="size-4" /> Fornecedores
             </TabsTrigger>
+            <TabsTrigger value="pecas">
+              <Wrench className="size-4" /> Peças
+            </TabsTrigger>
             <TabsTrigger value="categorias">
               <FolderTree className="size-4" /> Categorias
             </TabsTrigger>
