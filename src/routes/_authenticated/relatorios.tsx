@@ -359,6 +359,10 @@ function RelatoriosPage() {
                         ),
                       ],
                       ["Orçamentos criados", String((orcamentos ?? []).length)],
+                      [
+                        "Saldo devedor de serviços",
+                        brl((ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0)),
+                      ],
                     ].map(([rotulo, valor]) => (
                       <div key={rotulo}>
                         <dt className="text-xs text-muted-foreground">{rotulo}</dt>
