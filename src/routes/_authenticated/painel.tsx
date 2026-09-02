@@ -66,7 +66,7 @@ function PainelPage() {
   const abertas = listaOrdens.filter((o) => o.status !== "Entregue");
   const prontas = listaOrdens.filter((o) => o.status === "Pronto");
   const atrasadas = abertas.filter((o) => o.previsao && diasRestantes(o.previsao) < 0);
-  const receber = listaOrdens.filter((o) => !o.pago && o.status !== "Interrompido");
+  const receber = listaOrdens.filter((o) => saldoOrdem(o) > 0);
   const entradas = listaTransacoes.filter((t) => t.valor > 0 && t.status === "Concluído");
   const saidas = listaTransacoes.filter((t) => t.valor < 0);
   const faturamento = entradas.reduce((s, t) => s + Number(t.valor), 0);
@@ -114,8 +114,8 @@ function PainelPage() {
     },
     {
       titulo: "A receber",
-      valor: brl(receber.reduce((s, o) => s + Number(o.valor), 0)),
-      detalhe: `${receber.length} ordens sem pagamento`,
+      valor: brl(receber.reduce((s, o) => s + saldoOrdem(o), 0)),
+      detalhe: `${receber.length} ordens com saldo devedor`,
       icone: Wallet,
       to: "/financeiro" as const,
     },
