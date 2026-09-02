@@ -160,7 +160,7 @@ function FinanceiroPage() {
           ["Receitas", brl(resumo.receitas), "entradas confirmadas", "text-success"],
           ["Despesas", brl(resumo.despesas), "saídas do período", "text-destructive"],
           ["Lucro", brl(resumo.saldo), "receitas menos despesas", ""],
-          ["A receber", brl(resumo.aReceber), "pendências e OS não pagas", "text-warning"],
+          ["A receber", brl(resumo.aReceber), "pendências e saldo devedor de OS", "text-warning"],
         ].map(([rotulo, valor, nota, cor]) => (
           <Painel key={rotulo} className="p-4">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
