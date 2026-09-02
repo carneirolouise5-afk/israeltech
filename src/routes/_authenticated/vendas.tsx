@@ -64,6 +64,8 @@ const PRODUTO_VAZIO = {
   estoque: 0,
   estoque_minimo: 1,
   bateria: null as number | null,
+  imei: "",
+  cor: "",
   beneficios: "",
 };
 
