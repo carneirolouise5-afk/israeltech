@@ -172,6 +172,8 @@ function VendasPage() {
         estoque: Number(formProduto.estoque) || 0,
         estoque_minimo: Number(formProduto.estoque_minimo) || 0,
         bateria: formProduto.tipo === "Aparelhos" ? Number(formProduto.bateria) || null : null,
+        imei: formProduto.tipo === "Aparelhos" ? formProduto.imei.trim() : "",
+        cor: formProduto.tipo === "Aparelhos" ? formProduto.cor.trim() : "",
       });
       toast.success(formProduto.id ? "Produto atualizado." : "Produto cadastrado.");
       setAbertoProduto(false);
