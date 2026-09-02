@@ -264,25 +264,25 @@ export function pdfRelatorioCompleto(
   );
 
   titulo("7. Serviços mais realizados");
-  const contagem = new Map<string, { qtd: number; valor: number }>();
-  ordens.forEach((o) => {
-    const chave = (o.problema || "Serviço não descrito").trim();
-    const atual = contagem.get(chave) ?? { qtd: 0, valor: 0 };
-    contagem.set(chave, { qtd: atual.qtd + 1, valor: atual.valor + Number(o.valor) });
-  });
+  const contagem = new Map<string, { rotulo: string; qtd: number; valor: number }>();
+  const somarServico = (nome: string, valor: number) => {
+    const rotulo = (nome || "").replace(/\s+/g, " ").trim() || "Serviço não descrito";
+    const chave = chaveServico(rotulo) || "servico-nao-descrito";
+    const atual = contagem.get(chave) ?? { rotulo, qtd: 0, valor: 0 };
+    contagem.set(chave, { rotulo: atual.rotulo, qtd: atual.qtd + 1, valor: atual.valor + valor });
+  };
+  ordens.forEach((o) => somarServico(o.problema, Number(o.valor)));
   orcamentos.forEach((o) =>
-    (Array.isArray(o.servicos) ? o.servicos : []).forEach((s) => {
-      const chave = (s.descricao || "Serviço").trim();
-      const atual = contagem.get(chave) ?? { qtd: 0, valor: 0 };
-      contagem.set(chave, { qtd: atual.qtd + 1, valor: atual.valor + Number(s.valor || 0) });
-    }),
+    (Array.isArray(o.servicos) ? o.servicos : []).forEach((s) =>
+      somarServico(s.descricao, Number(s.valor || 0)),
+    ),
   );
   tabela(
     ["Serviço", "Quantidade", "Receita gerada"],
-    [...contagem.entries()]
-      .sort((a, b) => b[1].qtd - a[1].qtd)
+    [...contagem.values()]
+      .sort((a, b) => b.qtd - a.qtd)
       .slice(0, 15)
-      .map(([nome, d]) => [nome, `${d.qtd}x`, brlExato(d.valor)]),
+      .map((d) => [d.rotulo, `${d.qtd}x`, brlExato(d.valor)]),
   );
 
   titulo("8. Novos clientes e estoque");
