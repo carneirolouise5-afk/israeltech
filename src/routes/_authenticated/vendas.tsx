@@ -149,6 +149,13 @@ function VendasPage() {
     };
   }, [produtos, vendas]);
 
+  /** Películas não geram comprovante em PDF — não se aplica a esse tipo de item. */
+  function ehPelicula(v: Venda) {
+    const produto = (produtos ?? []).find((p) => p.id === v.produto_id);
+    const alvo = `${produto?.subtipo ?? ""} ${v.produto_nome}`.toLowerCase();
+    return alvo.includes("pelicula") || alvo.includes("película");
+  }
+
   function novoProduto() {
     setFormProduto(PRODUTO_VAZIO);
     setAbertoProduto(true);
