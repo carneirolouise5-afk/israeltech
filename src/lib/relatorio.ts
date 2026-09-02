@@ -1,6 +1,6 @@
 import { jsPDF } from "jspdf";
 import { brlExato, dataBr } from "./format";
-import { totalOrcamento } from "./db";
+import { chaveServico, saldoOrdem, totalOrcamento } from "./db";
 import type {
   Cliente,
   Garantia,
@@ -153,9 +153,9 @@ export function pdfRelatorioCompleto(
   const despesas = transacoes
     .filter((t) => t.categoria === "Despesas fixas")
     .reduce((s, t) => s + Number(t.valor), 0);
-  const aReceber = transacoes
-    .filter((t) => t.status === "Pendente")
-    .reduce((s, t) => s + Number(t.valor), 0);
+  const aReceber =
+    transacoes.filter((t) => t.status === "Pendente").reduce((s, t) => s + Number(t.valor), 0) +
+    ordens.reduce((s, o) => s + saldoOrdem(o), 0);
   const receita = receitaOs + receitaVendas;
   const lucro = receita - custoOs - despesas;
 
