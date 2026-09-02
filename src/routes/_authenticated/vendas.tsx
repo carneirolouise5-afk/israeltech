@@ -515,6 +515,25 @@ function VendasPage() {
               />
             </Campo>
           )}
+          {formProduto.tipo === "Aparelhos" && (
+            <Campo rotulo="Cor do aparelho">
+              <Entrada
+                value={formProduto.cor}
+                placeholder="Ex: Preto, Azul meia-noite"
+                onChange={(e) => setFormProduto({ ...formProduto, cor: e.target.value })}
+              />
+            </Campo>
+          )}
+          {formProduto.tipo === "Aparelhos" && (
+            <Campo rotulo="IMEI" className="sm:col-span-2">
+              <Entrada
+                value={formProduto.imei}
+                inputMode="numeric"
+                placeholder="15 dígitos do aparelho (aparece no comprovante de venda)"
+                onChange={(e) => setFormProduto({ ...formProduto, imei: e.target.value })}
+              />
+            </Campo>
+          )}
           <Campo rotulo="Custo (R$)">
             <Entrada
               type="number"
