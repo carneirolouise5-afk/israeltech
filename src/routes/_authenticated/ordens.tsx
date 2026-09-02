@@ -134,17 +134,67 @@ function OrdensPage() {
       toast.error("Informe o cliente e o aparelho.");
       return;
     }
+    const valor = Number(form.valor) || 0;
+    const valorPago = Math.max(0, Number(form.valor_pago) || 0);
     try {
       await salvar.mutateAsync({
         ...form,
         previsao: form.previsao || null,
-        valor: Number(form.valor) || 0,
+        valor,
         custo: Number(form.custo) || 0,
+        valor_pago: valorPago,
+        pago: valorPago >= valor && valor > 0 ? true : valorPago >= valor ? form.pago : false,
       });
       toast.success(form.id ? "Ordem atualizada." : "Ordem de serviço criada.");
       setAberto(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
+    }
+  }
+
+  function abrirPagamento(o: Ordem) {
+    setOrdemPagamento(o);
+    setFormPag({ valor: saldoOrdem(o), pagamento: "Pix", data: hojeIso() });
+  }
+
+  /** Lança um pagamento (total ou parcial) e mantém o restante em aberto na OS. */
+  async function gravarPagamento() {
+    const o = ordemPagamento;
+    if (!o) return;
+    const valor = Number(formPag.valor) || 0;
+    if (valor <= 0) {
+      toast.error("Informe o valor recebido do cliente.");
+      return;
+    }
+    const saldoAtual = saldoOrdem(o);
+    if (valor > saldoAtual + 0.001) {
+      toast.error(`O saldo devedor desta OS é ${brlExato(saldoAtual)}.`);
+      return;
+    }
+    const pagoTotal = Number(o.valor_pago || 0) + valor;
+    try {
+      await salvar.mutateAsync({
+        id: o.id,
+        valor_pago: pagoTotal,
+        pago: pagoTotal >= Number(o.valor || 0),
+      });
+      await salvarTransacao.mutateAsync({
+        descricao: `Pagamento ${o.numero} · ${o.cliente_nome}`,
+        categoria: "Reparos",
+        pagamento: formPag.pagamento,
+        status: "Concluído",
+        valor,
+        data: formPag.data,
+      });
+      const restante = Math.max(0, Number(o.valor || 0) - pagoTotal);
+      toast.success(
+        restante > 0
+          ? `Pagamento registrado. Saldo devedor: ${brlExato(restante)}.`
+          : "Serviço quitado — nada mais a receber.",
+      );
+      setOrdemPagamento(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível registrar o pagamento.");
     }
   }
 
