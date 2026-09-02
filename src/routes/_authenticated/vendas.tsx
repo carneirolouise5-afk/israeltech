@@ -224,7 +224,7 @@ function VendasPage() {
       });
       toast.success("Venda registrada, estoque e financeiro atualizados.");
       setAbertoVenda(false);
-      if (registrada?.id) pdfComprovanteVenda(registrada, perfil ?? null);
+      if (registrada?.id && !ehPelicula(registrada)) pdfComprovanteVenda(registrada, perfil ?? null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível registrar a venda.");
     }
