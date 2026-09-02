@@ -429,13 +429,15 @@ function VendasPage() {
                   </p>
                 </div>
                 <span className="font-semibold tabular-nums">{brl(Number(v.total))}</span>
-                <Botao
-                  variante="contorno"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => pdfComprovanteVenda(v, perfil ?? null)}
-                >
-                  <FileDown className="size-3.5" /> Comprovante
-                </Botao>
+                {!ehPelicula(v) && (
+                  <Botao
+                    variante="contorno"
+                    className="h-8 px-2 text-xs"
+                    onClick={() => pdfComprovanteVenda(v, perfil ?? null)}
+                  >
+                    <FileDown className="size-3.5" /> Comprovante
+                  </Botao>
+                )}
               </li>
             ))}
           </ul>
