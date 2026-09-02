@@ -8,6 +8,7 @@ export type Tabela =
   | "fornecedores"
   | "categorias_produto"
   | "produtos"
+  | "pecas"
   | "ordens"
   | "orcamentos"
   | "transacoes"
