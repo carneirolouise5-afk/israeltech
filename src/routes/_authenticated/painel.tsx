@@ -22,6 +22,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Botao, Carregando, Chip, Painel, Vazio } from "@/components/app/ui-kit";
 import {
+  saldoOrdem,
   useLista,
   type Garantia,
   type Ordem,
