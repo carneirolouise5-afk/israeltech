@@ -353,6 +353,8 @@ function VendasPage() {
                         {p.tipo}
                         {p.tipo === "Acessórios" ? ` · ${p.subtipo || "Outros"}` : ""} · {p.condicao}
                         {p.bateria ? ` · bateria ${p.bateria}%` : ""}
+                        {p.cor ? ` · ${p.cor}` : ""}
+                        {p.imei ? ` · IMEI ${p.imei}` : ""}
                       </p>
                     </td>
                     <td className="px-5 py-3 text-xs text-muted-foreground">{caminho(p.categoria_id)}</td>
