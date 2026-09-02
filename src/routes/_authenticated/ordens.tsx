@@ -17,6 +17,7 @@ import {
 } from "@/components/app/ui-kit";
 import {
   proximoNumero,
+  saldoOrdem,
   useLista,
   usePerfil,
   useRemover,
@@ -26,8 +27,9 @@ import {
   type Prioridade,
   type StatusOS,
   type Tecnico,
+  type Transacao,
 } from "@/lib/db";
-import { abrirWhatsApp, aplicarTags, brl, dataBr, diasRestantes, hojeIso } from "@/lib/format";
+import { abrirWhatsApp, aplicarTags, brl, brlExato, dataBr, diasRestantes, hojeIso } from "@/lib/format";
 import { pdfOrdem } from "@/lib/pdf";
 
 export const Route = createFileRoute("/_authenticated/ordens")({
