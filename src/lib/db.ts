@@ -13,6 +13,7 @@ export type Tabela =
   | "transacoes"
   | "garantias"
   | "vendas"
+  | "pecas"
   | "documentos";
 
 export type StatusOS =
@@ -103,7 +104,20 @@ export interface Produto {
   estoque: number;
   estoque_minimo: number;
   bateria: number | null;
+  imei: string;
+  cor: string;
   beneficios: string;
+}
+
+/** Peça usada em reparo (tela, bateria, conector...) — separada dos produtos de venda. */
+export interface Peca {
+  id: string;
+  nome: string;
+  codigo: string;
+  estoque: number;
+  estoque_minimo: number;
+  custo: number;
+  compatibilidade: string;
 }
 
 export interface Ordem {
@@ -123,6 +137,7 @@ export interface Ordem {
   previsao: string | null;
   valor: number;
   custo: number;
+  valor_pago: number;
   pago: boolean;
   etapa: number;
 }
