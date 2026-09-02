@@ -143,7 +143,7 @@ function OrdensPage() {
         valor,
         custo: Number(form.custo) || 0,
         valor_pago: valorPago,
-        pago: valorPago >= valor && valor > 0 ? true : valorPago >= valor ? form.pago : false,
+        pago: valor > 0 ? valorPago >= valor : form.pago,
       });
       toast.success(form.id ? "Ordem atualizada." : "Ordem de serviço criada.");
       setAberto(false);
