@@ -331,8 +331,20 @@ function OrdensPage() {
                   <div>
                     <dt className="text-muted-foreground">Valor</dt>
                     <dd className="font-semibold">
-                      {brl(Number(o.valor))} {o.pago ? "· pago" : "· a receber"}
+                      {brl(Number(o.valor))}
+                      {saldoOrdem(o) > 0 ? (
+                        <span className="ml-1 text-warning">
+                          · falta {brl(saldoOrdem(o))}
+                        </span>
+                      ) : (
+                        <span className="ml-1 text-success">· quitado</span>
+                      )}
                     </dd>
+                    {Number(o.valor_pago || 0) > 0 && saldoOrdem(o) > 0 && (
+                      <dd className="text-[11px] text-muted-foreground">
+                        pago {brl(Number(o.valor_pago))} de {brl(Number(o.valor))}
+                      </dd>
+                    )}
                   </div>
                 </dl>
 
@@ -348,6 +360,14 @@ function OrdensPage() {
                       </option>
                     ))}
                   </Selecao>
+                  <Botao
+                    variante="contorno"
+                    onClick={() => abrirPagamento(o)}
+                    disabled={saldoOrdem(o) <= 0}
+                    className="h-9 px-3 text-xs"
+                  >
+                    <Wallet className="size-3.5" /> Pagamento
+                  </Botao>
                   <Botao variante="contorno" onClick={() => avisar(o)} className="h-9 px-3 text-xs">
                     <MessageCircle className="size-3.5" /> Avisar no WhatsApp
                   </Botao>
