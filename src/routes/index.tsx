@@ -76,9 +76,9 @@ function BoasVindas() {
       .filter((o) => o.entrada?.startsWith(mes))
       .reduce((s, o) => s + Number(o.valor), 0) +
     (vendas ?? []).filter((v) => v.data?.startsWith(mes)).reduce((s, v) => s + Number(v.total), 0);
-  const aReceber = (transacoes ?? [])
-    .filter((t) => t.status === "Pendente")
-    .reduce((s, t) => s + Number(t.valor), 0);
+  const aReceber =
+    (transacoes ?? []).filter((t) => t.status === "Pendente").reduce((s, t) => s + Number(t.valor), 0) +
+    (ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0);
 
   const contatos = [
     perfil?.telefone && { icone: Phone, texto: perfil.telefone },
