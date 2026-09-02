@@ -300,6 +300,24 @@ export function useRemover(tabela: Tabela) {
   });
 }
 
+/** Quanto ainda falta receber de uma ordem de serviço (nunca negativo). */
+export const saldoOrdem = (o: Pick<Ordem, "valor" | "valor_pago" | "status">) => {
+  if (o.status === "Interrompido") return 0;
+  return Math.max(0, Number(o.valor || 0) - Number(o.valor_pago || 0));
+};
+
+/**
+ * Chave normalizada de um serviço: ignora maiúsculas/minúsculas, acentos e
+ * espaços repetidos para que "Tela" e "TELA " contem como o mesmo item.
+ */
+export const chaveServico = (nome: string) =>
+  (nome || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
 export const totalOrcamento = (o: Orcamento) => {
   const servicos = Array.isArray(o.servicos) ? o.servicos : [];
   const valor = servicos.reduce((s, x) => s + Number(x.valor || 0), 0);
