@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { Botao, Campo, Carregando, Modal, Painel, Selecao, Vazio } from "@/components/app/ui-kit";
 import {
+  chaveServico,
+  saldoOrdem,
   totalOrcamento,
   useLista,
   usePerfil,
@@ -179,7 +181,7 @@ function RelatoriosPage() {
     (ordens ?? []).length === 0 && (vendas ?? []).length === 0 && (orcamentos ?? []).length === 0;
 
   const maxAparelho = aparelhos[0]?.[1].valor || 1;
-  const maxServico = servicos[0]?.[1].qtd || 1;
+  const maxServico = servicos[0]?.qtd || 1;
 
   return (
     <>
@@ -230,8 +232,8 @@ function RelatoriosPage() {
                 </p>
               ) : (
                 <ul className="space-y-4">
-                  {servicos.map(([nome, d]) => (
-                    <li key={nome}>
+                  {servicos.map((d) => (
+                    <li key={d.rotulo}>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <span className="flex min-w-0 items-center gap-2 font-medium">
                           <Wrench className="size-4 shrink-0 text-primary" />
