@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { Botao, Campo, Carregando, Modal, Painel, Selecao, Vazio } from "@/components/app/ui-kit";
 import {
+  chaveServico,
+  saldoOrdem,
   totalOrcamento,
   useLista,
   usePerfil,
@@ -94,13 +96,21 @@ function RelatoriosPage() {
     return [...mapa.entries()].sort((a, b) => b[1].valor - a[1].valor).slice(0, 8);
   }, [ordens]);
 
-  /** Serviços mais realizados: junta o que foi feito nas ordens e nos orçamentos. */
+  /**
+   * Serviços mais realizados: junta ordens e orçamentos agrupando pelo nome
+   * normalizado, então "Tela" e "TELA" contam como um único serviço.
+   */
   const servicos = useMemo(() => {
-    const mapa = new Map<string, { qtd: number; valor: number; concluidos: number }>();
-    const somar = (chave: string, valor: number, concluido: boolean) => {
-      const nome = (chave || "Serviço não descrito").trim();
-      const atual = mapa.get(nome) ?? { qtd: 0, valor: 0, concluidos: 0 };
-      mapa.set(nome, {
+    const mapa = new Map<
+      string,
+      { rotulo: string; qtd: number; valor: number; concluidos: number }
+    >();
+    const somar = (nome: string, valor: number, concluido: boolean) => {
+      const rotulo = (nome || "").replace(/\s+/g, " ").trim() || "Serviço não descrito";
+      const chave = chaveServico(rotulo) || "servico-nao-descrito";
+      const atual = mapa.get(chave) ?? { rotulo, qtd: 0, valor: 0, concluidos: 0 };
+      mapa.set(chave, {
+        rotulo: atual.rotulo,
         qtd: atual.qtd + 1,
         valor: atual.valor + valor,
         concluidos: atual.concluidos + (concluido ? 1 : 0),
@@ -114,7 +124,7 @@ function RelatoriosPage() {
         somar(s.descricao, Number(s.valor || 0), o.status === "Aprovado"),
       ),
     );
-    return [...mapa.entries()].sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 15);
+    return [...mapa.values()].sort((a, b) => b.qtd - a.qtd).slice(0, 15);
   }, [ordens, orcamentos]);
 
   const equipe = useMemo(() => {
@@ -171,7 +181,7 @@ function RelatoriosPage() {
     (ordens ?? []).length === 0 && (vendas ?? []).length === 0 && (orcamentos ?? []).length === 0;
 
   const maxAparelho = aparelhos[0]?.[1].valor || 1;
-  const maxServico = servicos[0]?.[1].qtd || 1;
+  const maxServico = servicos[0]?.qtd || 1;
 
   return (
     <>
@@ -222,12 +232,12 @@ function RelatoriosPage() {
                 </p>
               ) : (
                 <ul className="space-y-4">
-                  {servicos.map(([nome, d]) => (
-                    <li key={nome}>
+                  {servicos.map((d) => (
+                    <li key={d.rotulo}>
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <span className="flex min-w-0 items-center gap-2 font-medium">
                           <Wrench className="size-4 shrink-0 text-primary" />
-                          <span className="truncate">{nome}</span>
+                          <span className="truncate">{d.rotulo}</span>
                         </span>
                         <span className="tabular-nums text-muted-foreground">
                           {d.qtd}x · {d.concluidos} concluídos · {brl(d.valor)}
@@ -349,6 +359,10 @@ function RelatoriosPage() {
                         ),
                       ],
                       ["Orçamentos criados", String((orcamentos ?? []).length)],
+                      [
+                        "Saldo devedor de serviços",
+                        brl((ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0)),
+                      ],
                     ].map(([rotulo, valor]) => (
                       <div key={rotulo}>
                         <dt className="text-xs text-muted-foreground">{rotulo}</dt>

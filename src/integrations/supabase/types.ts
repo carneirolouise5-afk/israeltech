@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
@@ -272,6 +272,7 @@ export type Database = {
           updated_at: string
           user_id: string
           valor: number
+          valor_pago: number
         }
         Insert: {
           acessorios?: string
@@ -295,6 +296,7 @@ export type Database = {
           updated_at?: string
           user_id: string
           valor?: number
+          valor_pago?: number
         }
         Update: {
           acessorios?: string
@@ -318,6 +320,7 @@ export type Database = {
           updated_at?: string
           user_id?: string
           valor?: number
+          valor_pago?: number
         }
         Relationships: [
           {
@@ -328,6 +331,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      pecas: {
+        Row: {
+          codigo: string
+          compatibilidade: string
+          created_at: string
+          custo: number
+          estoque: number
+          estoque_minimo: number
+          id: string
+          nome: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          codigo?: string
+          compatibilidade?: string
+          created_at?: string
+          custo?: number
+          estoque?: number
+          estoque_minimo?: number
+          id?: string
+          nome: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          codigo?: string
+          compatibilidade?: string
+          created_at?: string
+          custo?: number
+          estoque?: number
+          estoque_minimo?: number
+          id?: string
+          nome?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       perfil_loja: {
         Row: {
@@ -395,11 +437,13 @@ export type Database = {
           beneficios: string
           categoria_id: string | null
           condicao: string
+          cor: string
           created_at: string
           custo: number
           estoque: number
           estoque_minimo: number
           id: string
+          imei: string
           nome: string
           subtipo: string
           tipo: string
@@ -412,11 +456,13 @@ export type Database = {
           beneficios?: string
           categoria_id?: string | null
           condicao?: string
+          cor?: string
           created_at?: string
           custo?: number
           estoque?: number
           estoque_minimo?: number
           id?: string
+          imei?: string
           nome: string
           subtipo?: string
           tipo?: string
@@ -429,11 +475,13 @@ export type Database = {
           beneficios?: string
           categoria_id?: string | null
           condicao?: string
+          cor?: string
           created_at?: string
           custo?: number
           estoque?: number
           estoque_minimo?: number
           id?: string
+          imei?: string
           nome?: string
           subtipo?: string
           tipo?: string

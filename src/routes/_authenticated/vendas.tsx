@@ -64,6 +64,8 @@ const PRODUTO_VAZIO = {
   estoque: 0,
   estoque_minimo: 1,
   bateria: null as number | null,
+  imei: "",
+  cor: "",
   beneficios: "",
 };
 
@@ -147,6 +149,13 @@ function VendasPage() {
     };
   }, [produtos, vendas]);
 
+  /** Películas não geram comprovante em PDF — não se aplica a esse tipo de item. */
+  function ehPelicula(v: Venda) {
+    const produto = (produtos ?? []).find((p) => p.id === v.produto_id);
+    const alvo = `${produto?.subtipo ?? ""} ${v.produto_nome}`.toLowerCase();
+    return alvo.includes("pelicula") || alvo.includes("película");
+  }
+
   function novoProduto() {
     setFormProduto(PRODUTO_VAZIO);
     setAbertoProduto(true);
@@ -170,6 +179,8 @@ function VendasPage() {
         estoque: Number(formProduto.estoque) || 0,
         estoque_minimo: Number(formProduto.estoque_minimo) || 0,
         bateria: formProduto.tipo === "Aparelhos" ? Number(formProduto.bateria) || null : null,
+        imei: formProduto.tipo === "Aparelhos" ? formProduto.imei.trim() : "",
+        cor: formProduto.tipo === "Aparelhos" ? formProduto.cor.trim() : "",
       });
       toast.success(formProduto.id ? "Produto atualizado." : "Produto cadastrado.");
       setAbertoProduto(false);
@@ -220,7 +231,7 @@ function VendasPage() {
       });
       toast.success("Venda registrada, estoque e financeiro atualizados.");
       setAbertoVenda(false);
-      if (registrada?.id) pdfComprovanteVenda(registrada, perfil ?? null);
+      if (registrada?.id && !ehPelicula(registrada)) pdfComprovanteVenda(registrada, perfil ?? null);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível registrar a venda.");
     }
@@ -349,6 +360,8 @@ function VendasPage() {
                         {p.tipo}
                         {p.tipo === "Acessórios" ? ` · ${p.subtipo || "Outros"}` : ""} · {p.condicao}
                         {p.bateria ? ` · bateria ${p.bateria}%` : ""}
+                        {p.cor ? ` · ${p.cor}` : ""}
+                        {p.imei ? ` · IMEI ${p.imei}` : ""}
                       </p>
                     </td>
                     <td className="px-5 py-3 text-xs text-muted-foreground">{caminho(p.categoria_id)}</td>
@@ -416,13 +429,15 @@ function VendasPage() {
                   </p>
                 </div>
                 <span className="font-semibold tabular-nums">{brl(Number(v.total))}</span>
-                <Botao
-                  variante="contorno"
-                  className="h-8 px-2 text-xs"
-                  onClick={() => pdfComprovanteVenda(v, perfil ?? null)}
-                >
-                  <FileDown className="size-3.5" /> Comprovante
-                </Botao>
+                {!ehPelicula(v) && (
+                  <Botao
+                    variante="contorno"
+                    className="h-8 px-2 text-xs"
+                    onClick={() => pdfComprovanteVenda(v, perfil ?? null)}
+                  >
+                    <FileDown className="size-3.5" /> Comprovante
+                  </Botao>
+                )}
               </li>
             ))}
           </ul>
@@ -506,6 +521,25 @@ function VendasPage() {
                 onChange={(e) =>
                   setFormProduto({ ...formProduto, bateria: Number(e.target.value) || null })
                 }
+              />
+            </Campo>
+          )}
+          {formProduto.tipo === "Aparelhos" && (
+            <Campo rotulo="Cor do aparelho">
+              <Entrada
+                value={formProduto.cor}
+                placeholder="Ex: Preto, Azul meia-noite"
+                onChange={(e) => setFormProduto({ ...formProduto, cor: e.target.value })}
+              />
+            </Campo>
+          )}
+          {formProduto.tipo === "Aparelhos" && (
+            <Campo rotulo="IMEI" className="sm:col-span-2">
+              <Entrada
+                value={formProduto.imei}
+                inputMode="numeric"
+                placeholder="15 dígitos do aparelho (aparece no comprovante de venda)"
+                onChange={(e) => setFormProduto({ ...formProduto, imei: e.target.value })}
               />
             </Campo>
           )}

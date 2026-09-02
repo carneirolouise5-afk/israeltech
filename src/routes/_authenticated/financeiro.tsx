@@ -23,7 +23,14 @@ import {
   Selecao,
   Vazio,
 } from "@/components/app/ui-kit";
-import { useLista, useRemover, useSalvar, type Ordem, type Transacao } from "@/lib/db";
+import {
+  saldoOrdem,
+  useLista,
+  useRemover,
+  useSalvar,
+  type Ordem,
+  type Transacao,
+} from "@/lib/db";
 import { brl, brlExato, dataBr, hojeIso } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
@@ -96,9 +103,7 @@ function FinanceiroPage() {
       .reduce((s, t) => s + Number(t.valor), 0);
     const aReceber =
       lista.filter((t) => t.status === "Pendente").reduce((s, t) => s + Number(t.valor), 0) +
-      (ordens ?? [])
-        .filter((o) => !o.pago && o.status !== "Interrompido")
-        .reduce((s, o) => s + Number(o.valor), 0);
+      (ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0);
     return { receitas, despesas, saldo: receitas - despesas, aReceber };
   }, [lista, ordens]);
 
@@ -155,7 +160,7 @@ function FinanceiroPage() {
           ["Receitas", brl(resumo.receitas), "entradas confirmadas", "text-success"],
           ["Despesas", brl(resumo.despesas), "saídas do período", "text-destructive"],
           ["Lucro", brl(resumo.saldo), "receitas menos despesas", ""],
-          ["A receber", brl(resumo.aReceber), "pendências e OS não pagas", "text-warning"],
+          ["A receber", brl(resumo.aReceber), "pendências e saldo devedor de OS", "text-warning"],
         ].map(([rotulo, valor, nota, cor]) => (
           <Painel key={rotulo} className="p-4">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">

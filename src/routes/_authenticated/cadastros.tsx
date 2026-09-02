@@ -10,6 +10,7 @@ import {
   Truck,
   UserCog,
   Users,
+  Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
@@ -34,6 +35,7 @@ import {
   type Cliente,
   type Fornecedor,
   type Ordem,
+  type Peca,
   type Tecnico,
 } from "@/lib/db";
 import { abrirWhatsApp, brl, dataBr } from "@/lib/format";
@@ -59,12 +61,13 @@ export const Route = createFileRoute("/_authenticated/cadastros")({
   component: CadastrosPage,
 });
 
-type Aba = "clientes" | "tecnicos" | "fornecedores" | "categorias";
+type Aba = "clientes" | "tecnicos" | "fornecedores" | "pecas" | "categorias";
 
 const VAZIOS = {
   clientes: { nome: "", telefone: "", email: "", cidade: "", observacoes: "" },
   tecnicos: { nome: "", especialidade: "", comissao: 10 },
   fornecedores: { nome: "", contato: "", categoria: "", prazo: "" },
+  pecas: { nome: "", codigo: "", estoque: 0, estoque_minimo: 1, custo: 0, compatibilidade: "" },
   categorias: { nome: "", nivel: "categoria" as CategoriaProduto["nivel"], parent_id: null as string | null },
 };
 
@@ -72,16 +75,19 @@ function CadastrosPage() {
   const { data: clientes, isLoading } = useLista<Cliente>("clientes", "nome", true);
   const { data: tecnicos } = useLista<Tecnico>("tecnicos", "nome", true);
   const { data: fornecedores } = useLista<Fornecedor>("fornecedores", "nome", true);
+  const { data: pecas } = useLista<Peca>("pecas", "nome", true);
   const { data: categorias } = useLista<CategoriaProduto>("categorias_produto", "nome", true);
   const { data: ordens } = useLista<Ordem>("ordens", "entrada");
 
   const salvarCliente = useSalvar<Record<string, unknown> & { id?: string }>("clientes");
   const salvarTecnico = useSalvar<Record<string, unknown> & { id?: string }>("tecnicos");
   const salvarFornecedor = useSalvar<Record<string, unknown> & { id?: string }>("fornecedores");
+  const salvarPeca = useSalvar<Record<string, unknown> & { id?: string }>("pecas");
   const salvarCategoria = useSalvar<Record<string, unknown> & { id?: string }>("categorias_produto");
   const removerCliente = useRemover("clientes");
   const removerTecnico = useRemover("tecnicos");
   const removerFornecedor = useRemover("fornecedores");
+  const removerPeca = useRemover("pecas");
   const removerCategoria = useRemover("categorias_produto");
 
   const [aba, setAba] = useState<Aba>("clientes");
@@ -93,6 +99,7 @@ function CadastrosPage() {
     clientes: salvarCliente,
     tecnicos: salvarTecnico,
     fornecedores: salvarFornecedor,
+    pecas: salvarPeca,
     categorias: salvarCategoria,
   } as const;
 
@@ -182,6 +189,9 @@ function CadastrosPage() {
             </TabsTrigger>
             <TabsTrigger value="fornecedores">
               <Truck className="size-4" /> Fornecedores
+            </TabsTrigger>
+            <TabsTrigger value="pecas">
+              <Wrench className="size-4" /> Peças
             </TabsTrigger>
             <TabsTrigger value="categorias">
               <FolderTree className="size-4" /> Categorias

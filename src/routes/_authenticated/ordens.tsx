@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { FileDown, MessageCircle, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { FileDown, MessageCircle, Pencil, Plus, Search, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -17,6 +17,7 @@ import {
 } from "@/components/app/ui-kit";
 import {
   proximoNumero,
+  saldoOrdem,
   useLista,
   usePerfil,
   useRemover,
@@ -26,8 +27,9 @@ import {
   type Prioridade,
   type StatusOS,
   type Tecnico,
+  type Transacao,
 } from "@/lib/db";
-import { abrirWhatsApp, aplicarTags, brl, dataBr, diasRestantes, hojeIso } from "@/lib/format";
+import { abrirWhatsApp, aplicarTags, brl, brlExato, dataBr, diasRestantes, hojeIso } from "@/lib/format";
 import { pdfOrdem } from "@/lib/pdf";
 
 export const Route = createFileRoute("/_authenticated/ordens")({
@@ -77,9 +79,12 @@ const VAZIO = {
   previsao: "",
   valor: 0,
   custo: 0,
+  valor_pago: 0,
   pago: false,
   etapa: 0,
 };
+
+const PAGAMENTOS: Transacao["pagamento"][] = ["Pix", "Dinheiro", "Crédito", "Débito", "Boleto"];
 
 function OrdensPage() {
   const { data: ordens, isLoading } = useLista<Ordem>("ordens", "entrada");
@@ -87,12 +92,19 @@ function OrdensPage() {
   const { data: tecnicos } = useLista<Tecnico>("tecnicos", "nome", true);
   const { data: perfil } = usePerfil();
   const salvar = useSalvar<Partial<Ordem> & { id?: string }>("ordens");
+  const salvarTransacao = useSalvar<Partial<Transacao>>("transacoes");
   const remover = useRemover("ordens");
 
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<"Todas" | StatusOS>("Todas");
   const [aberto, setAberto] = useState(false);
   const [form, setForm] = useState<typeof VAZIO & { id?: string }>(VAZIO);
+  const [ordemPagamento, setOrdemPagamento] = useState<Ordem | null>(null);
+  const [formPag, setFormPag] = useState({
+    valor: 0,
+    pagamento: "Pix" as Transacao["pagamento"],
+    data: hojeIso(),
+  });
 
   const lista = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -122,17 +134,67 @@ function OrdensPage() {
       toast.error("Informe o cliente e o aparelho.");
       return;
     }
+    const valor = Number(form.valor) || 0;
+    const valorPago = Math.max(0, Number(form.valor_pago) || 0);
     try {
       await salvar.mutateAsync({
         ...form,
         previsao: form.previsao || null,
-        valor: Number(form.valor) || 0,
+        valor,
         custo: Number(form.custo) || 0,
+        valor_pago: valorPago,
+        pago: valor > 0 ? valorPago >= valor : form.pago,
       });
       toast.success(form.id ? "Ordem atualizada." : "Ordem de serviço criada.");
       setAberto(false);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
+    }
+  }
+
+  function abrirPagamento(o: Ordem) {
+    setOrdemPagamento(o);
+    setFormPag({ valor: saldoOrdem(o), pagamento: "Pix", data: hojeIso() });
+  }
+
+  /** Lança um pagamento (total ou parcial) e mantém o restante em aberto na OS. */
+  async function gravarPagamento() {
+    const o = ordemPagamento;
+    if (!o) return;
+    const valor = Number(formPag.valor) || 0;
+    if (valor <= 0) {
+      toast.error("Informe o valor recebido do cliente.");
+      return;
+    }
+    const saldoAtual = saldoOrdem(o);
+    if (valor > saldoAtual + 0.001) {
+      toast.error(`O saldo devedor desta OS é ${brlExato(saldoAtual)}.`);
+      return;
+    }
+    const pagoTotal = Number(o.valor_pago || 0) + valor;
+    try {
+      await salvar.mutateAsync({
+        id: o.id,
+        valor_pago: pagoTotal,
+        pago: pagoTotal >= Number(o.valor || 0),
+      });
+      await salvarTransacao.mutateAsync({
+        descricao: `Pagamento ${o.numero} · ${o.cliente_nome}`,
+        categoria: "Reparos",
+        pagamento: formPag.pagamento,
+        status: "Concluído",
+        valor,
+        data: formPag.data,
+      });
+      const restante = Math.max(0, Number(o.valor || 0) - pagoTotal);
+      toast.success(
+        restante > 0
+          ? `Pagamento registrado. Saldo devedor: ${brlExato(restante)}.`
+          : "Serviço quitado — nada mais a receber.",
+      );
+      setOrdemPagamento(null);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível registrar o pagamento.");
     }
   }
 
@@ -269,8 +331,20 @@ function OrdensPage() {
                   <div>
                     <dt className="text-muted-foreground">Valor</dt>
                     <dd className="font-semibold">
-                      {brl(Number(o.valor))} {o.pago ? "· pago" : "· a receber"}
+                      {brl(Number(o.valor))}
+                      {saldoOrdem(o) > 0 ? (
+                        <span className="ml-1 text-warning">
+                          · falta {brl(saldoOrdem(o))}
+                        </span>
+                      ) : (
+                        <span className="ml-1 text-success">· quitado</span>
+                      )}
                     </dd>
+                    {Number(o.valor_pago || 0) > 0 && saldoOrdem(o) > 0 && (
+                      <dd className="text-[11px] text-muted-foreground">
+                        pago {brl(Number(o.valor_pago))} de {brl(Number(o.valor))}
+                      </dd>
+                    )}
                   </div>
                 </dl>
 
@@ -286,6 +360,14 @@ function OrdensPage() {
                       </option>
                     ))}
                   </Selecao>
+                  <Botao
+                    variante="contorno"
+                    onClick={() => abrirPagamento(o)}
+                    disabled={saldoOrdem(o) <= 0}
+                    className="h-9 px-3 text-xs"
+                  >
+                    <Wallet className="size-3.5" /> Pagamento
+                  </Botao>
                   <Botao variante="contorno" onClick={() => avisar(o)} className="h-9 px-3 text-xs">
                     <MessageCircle className="size-3.5" /> Avisar no WhatsApp
                   </Botao>
@@ -456,15 +538,21 @@ function OrdensPage() {
               ))}
             </Selecao>
           </Campo>
-          <Campo rotulo="Pagamento">
-            <Selecao
-              value={form.pago ? "sim" : "nao"}
-              onChange={(e) => setForm({ ...form, pago: e.target.value === "sim" })}
-            >
-              <option value="nao">A receber</option>
-              <option value="sim">Pago</option>
-            </Selecao>
+          <Campo rotulo="Valor já pago (R$)">
+            <Entrada
+              type="number"
+              min={0}
+              value={form.valor_pago}
+              onChange={(e) => setForm({ ...form, valor_pago: Number(e.target.value) })}
+            />
           </Campo>
+          <p className="sm:col-span-2 text-xs text-muted-foreground">
+            Saldo devedor desta ordem:{" "}
+            <strong className="text-warning">
+              {brlExato(Math.max(0, Number(form.valor || 0) - Number(form.valor_pago || 0)))}
+            </strong>
+            . Pagamentos parciais podem ser lançados depois pelo botão “Pagamento” no cartão da OS.
+          </p>
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
@@ -473,6 +561,67 @@ function OrdensPage() {
           </Botao>
           <Botao onClick={gravar} disabled={salvar.isPending}>
             {form.id ? "Salvar alterações" : "Criar ordem"}
+          </Botao>
+        </div>
+      </Modal>
+
+      <Modal
+        aberto={!!ordemPagamento}
+        onFechar={() => setOrdemPagamento(null)}
+        titulo={`Registrar pagamento · ${ordemPagamento?.numero ?? ""}`}
+        descricao={
+          ordemPagamento
+            ? `${ordemPagamento.cliente_nome} · serviço de ${brlExato(Number(ordemPagamento.valor))} · já pago ${brlExato(Number(ordemPagamento.valor_pago || 0))} · saldo devedor ${brlExato(saldoOrdem(ordemPagamento))}`
+            : ""
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo rotulo="Valor recebido agora (R$)">
+            <Entrada
+              type="number"
+              min={0}
+              value={formPag.valor}
+              onChange={(e) => setFormPag({ ...formPag, valor: Number(e.target.value) })}
+            />
+          </Campo>
+          <Campo rotulo="Forma de pagamento">
+            <Selecao
+              value={formPag.pagamento}
+              onChange={(e) =>
+                setFormPag({ ...formPag, pagamento: e.target.value as Transacao["pagamento"] })
+              }
+            >
+              {PAGAMENTOS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+            </Selecao>
+          </Campo>
+          <Campo rotulo="Data do pagamento">
+            <Entrada
+              type="date"
+              value={formPag.data}
+              onChange={(e) => setFormPag({ ...formPag, data: e.target.value })}
+            />
+          </Campo>
+          <div className="flex items-end">
+            <Botao
+              variante="contorno"
+              onClick={() =>
+                ordemPagamento && setFormPag({ ...formPag, valor: saldoOrdem(ordemPagamento) })
+              }
+            >
+              Quitar valor total
+            </Botao>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <Botao variante="contorno" onClick={() => setOrdemPagamento(null)}>
+            Cancelar
+          </Botao>
+          <Botao onClick={gravarPagamento} disabled={salvar.isPending || salvarTransacao.isPending}>
+            Registrar pagamento
           </Botao>
         </div>
       </Modal>
