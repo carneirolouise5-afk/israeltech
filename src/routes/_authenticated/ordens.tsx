@@ -79,9 +79,12 @@ const VAZIO = {
   previsao: "",
   valor: 0,
   custo: 0,
+  valor_pago: 0,
   pago: false,
   etapa: 0,
 };
+
+const PAGAMENTOS: Transacao["pagamento"][] = ["Pix", "Dinheiro", "Crédito", "Débito", "Boleto"];
 
 function OrdensPage() {
   const { data: ordens, isLoading } = useLista<Ordem>("ordens", "entrada");
@@ -89,12 +92,19 @@ function OrdensPage() {
   const { data: tecnicos } = useLista<Tecnico>("tecnicos", "nome", true);
   const { data: perfil } = usePerfil();
   const salvar = useSalvar<Partial<Ordem> & { id?: string }>("ordens");
+  const salvarTransacao = useSalvar<Partial<Transacao>>("transacoes");
   const remover = useRemover("ordens");
 
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<"Todas" | StatusOS>("Todas");
   const [aberto, setAberto] = useState(false);
   const [form, setForm] = useState<typeof VAZIO & { id?: string }>(VAZIO);
+  const [ordemPagamento, setOrdemPagamento] = useState<Ordem | null>(null);
+  const [formPag, setFormPag] = useState({
+    valor: 0,
+    pagamento: "Pix" as Transacao["pagamento"],
+    data: hojeIso(),
+  });
 
   const lista = useMemo(() => {
     const termo = busca.trim().toLowerCase();
