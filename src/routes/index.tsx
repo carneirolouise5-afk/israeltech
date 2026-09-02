@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  saldoOrdem,
   urlArquivo,
   useLista,
   usePerfil,
@@ -173,7 +174,7 @@ function BoasVindas() {
               icone: ShieldCheck,
               rotulo: "A receber",
               valor: brl(aReceber),
-              nota: "lançamentos pendentes",
+              nota: "pendências e saldo devedor",
             },
           ].map((k) => (
             <div key={k.rotulo} className="animate-rise rounded-2xl border border-border bg-card p-4 shadow-card">
