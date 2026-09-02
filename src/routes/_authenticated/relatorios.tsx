@@ -94,13 +94,21 @@ function RelatoriosPage() {
     return [...mapa.entries()].sort((a, b) => b[1].valor - a[1].valor).slice(0, 8);
   }, [ordens]);
 
-  /** Serviços mais realizados: junta o que foi feito nas ordens e nos orçamentos. */
+  /**
+   * Serviços mais realizados: junta ordens e orçamentos agrupando pelo nome
+   * normalizado, então "Tela" e "TELA" contam como um único serviço.
+   */
   const servicos = useMemo(() => {
-    const mapa = new Map<string, { qtd: number; valor: number; concluidos: number }>();
-    const somar = (chave: string, valor: number, concluido: boolean) => {
-      const nome = (chave || "Serviço não descrito").trim();
-      const atual = mapa.get(nome) ?? { qtd: 0, valor: 0, concluidos: 0 };
-      mapa.set(nome, {
+    const mapa = new Map<
+      string,
+      { rotulo: string; qtd: number; valor: number; concluidos: number }
+    >();
+    const somar = (nome: string, valor: number, concluido: boolean) => {
+      const rotulo = (nome || "").replace(/\s+/g, " ").trim() || "Serviço não descrito";
+      const chave = chaveServico(rotulo) || "servico-nao-descrito";
+      const atual = mapa.get(chave) ?? { rotulo, qtd: 0, valor: 0, concluidos: 0 };
+      mapa.set(chave, {
+        rotulo: atual.rotulo,
         qtd: atual.qtd + 1,
         valor: atual.valor + valor,
         concluidos: atual.concluidos + (concluido ? 1 : 0),
@@ -114,7 +122,7 @@ function RelatoriosPage() {
         somar(s.descricao, Number(s.valor || 0), o.status === "Aprovado"),
       ),
     );
-    return [...mapa.entries()].sort((a, b) => b[1].qtd - a[1].qtd).slice(0, 15);
+    return [...mapa.values()].sort((a, b) => b.qtd - a.qtd).slice(0, 15);
   }, [ordens, orcamentos]);
 
   const equipe = useMemo(() => {
