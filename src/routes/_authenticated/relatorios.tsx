@@ -237,7 +237,7 @@ function RelatoriosPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                         <span className="flex min-w-0 items-center gap-2 font-medium">
                           <Wrench className="size-4 shrink-0 text-primary" />
-                          <span className="truncate">{nome}</span>
+                          <span className="truncate">{d.rotulo}</span>
                         </span>
                         <span className="tabular-nums text-muted-foreground">
                           {d.qtd}x · {d.concluidos} concluídos · {brl(d.valor)}
