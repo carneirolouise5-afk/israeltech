@@ -431,6 +431,89 @@ function CadastrosPage() {
           )}
         </TabsContent>
 
+        <TabsContent value="pecas">
+          <Painel className="mt-4 p-0">
+            <div className="border-b border-border p-5">
+              <p className="text-sm text-muted-foreground">
+                Peças usadas nos reparos (tela, bateria, conector...), separadas dos produtos de
+                venda. Controle código, estoque, custo e em quais aparelhos a peça serve.
+              </p>
+            </div>
+            {(pecas ?? []).length === 0 ? (
+              <div className="p-5">
+                <Vazio
+                  titulo="Nenhuma peça cadastrada"
+                  descricao="Cadastre as peças do estoque técnico para saber o que precisa repor antes de fechar um reparo."
+                  acao={<Botao onClick={() => novo("pecas")}>Cadastrar peça</Botao>}
+                />
+              </div>
+            ) : (
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50">
+                  <tr>
+                    <th className={th}>Peça</th>
+                    <th className={th}>Código</th>
+                    <th className={th}>Compatibilidade</th>
+                    <th className={th}>Estoque</th>
+                    <th className={th}>Custo</th>
+                    <th className={th} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {(pecas ?? [])
+                    .filter((p) => filtra(`${p.nome} ${p.codigo} ${p.compatibilidade}`))
+                    .map((p) => {
+                      const baixo = Number(p.estoque) <= Number(p.estoque_minimo);
+                      return (
+                        <tr key={p.id} className="border-b border-border last:border-0 hover:bg-muted/40">
+                          <td className={`${td} font-medium`}>{p.nome}</td>
+                          <td className={`${td} text-xs text-muted-foreground`}>{p.codigo || "—"}</td>
+                          <td className={`${td} text-xs text-muted-foreground`}>
+                            {p.compatibilidade || "—"}
+                          </td>
+                          <td className={`${td} tabular-nums`}>
+                            {p.estoque}{" "}
+                            <span className="text-xs text-muted-foreground">
+                              / mín. {p.estoque_minimo}
+                            </span>
+                            <div className="mt-1">
+                              <Chip tom={baixo ? "alerta" : "ok"}>{baixo ? "Repor" : "Saudável"}</Chip>
+                            </div>
+                          </td>
+                          <td className={`${td} tabular-nums`}>{brl(Number(p.custo))}</td>
+                          <td className={td}>
+                            <div className="flex justify-end gap-1.5">
+                              <Botao
+                                variante="sutil"
+                                className="h-8 px-2 text-xs"
+                                onClick={() => {
+                                  setAba("pecas");
+                                  setForm({ ...p });
+                                  setAberto(true);
+                                }}
+                              >
+                                <Pencil className="size-3.5" />
+                              </Botao>
+                              <Botao
+                                variante="sutil"
+                                className="h-8 px-2 text-xs text-destructive"
+                                onClick={() => {
+                                  if (confirm(`Excluir a peça ${p.nome}?`)) removerPeca.mutate(p.id);
+                                }}
+                              >
+                                <Trash2 className="size-3.5" />
+                              </Botao>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            )}
+          </Painel>
+        </TabsContent>
+
         <TabsContent value="categorias">
           <Painel className="mt-4">
             <p className="text-sm text-muted-foreground">
