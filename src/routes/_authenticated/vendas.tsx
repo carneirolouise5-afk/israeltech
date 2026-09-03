@@ -538,7 +538,7 @@ function VendasPage() {
               <Entrada
                 value={formProduto.imei}
                 inputMode="numeric"
-                placeholder="15 dígitos do aparelho (aparece no comprovante de venda)"
+                placeholder="15 dígitos do aparelho"
                 onChange={(e) => setFormProduto({ ...formProduto, imei: e.target.value })}
               />
             </Campo>
