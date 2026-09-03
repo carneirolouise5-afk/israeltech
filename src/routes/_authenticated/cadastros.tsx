@@ -170,7 +170,7 @@ function CadastrosPage() {
     <>
       <PageHeader
         titulo="Cadastros"
-        descricao="Clientes, técnicos, fornecedores e a árvore de categorias dos produtos — a base que alimenta todas as outras telas."
+        descricao="Clientes, técnicos, fornecedores, peças de reparo e a árvore de categorias dos produtos — a base que alimenta todas as outras telas."
         acoes={
           <Botao onClick={() => novo(aba)}>
             <Plus className="size-4" /> Novo cadastro
@@ -653,6 +653,49 @@ function CadastrosPage() {
                   value={String(form["prazo"] ?? "")}
                   onChange={(e) => setForm({ ...form, prazo: e.target.value })}
                   placeholder="Ex: 3 a 5 dias úteis"
+                />
+              </Campo>
+            </>
+          )}
+
+          {aba === "pecas" && (
+            <>
+              <Campo rotulo="Código da peça">
+                <Entrada
+                  value={String(form["codigo"] ?? "")}
+                  onChange={(e) => setForm({ ...form, codigo: e.target.value })}
+                  placeholder="Ex: TLA-A20-OLED"
+                />
+              </Campo>
+              <Campo rotulo="Custo da peça (R$)">
+                <Entrada
+                  type="number"
+                  min={0}
+                  value={Number(form["custo"] ?? 0)}
+                  onChange={(e) => setForm({ ...form, custo: Number(e.target.value) })}
+                />
+              </Campo>
+              <Campo rotulo="Quantidade em estoque">
+                <Entrada
+                  type="number"
+                  min={0}
+                  value={Number(form["estoque"] ?? 0)}
+                  onChange={(e) => setForm({ ...form, estoque: Number(e.target.value) })}
+                />
+              </Campo>
+              <Campo rotulo="Estoque mínimo">
+                <Entrada
+                  type="number"
+                  min={0}
+                  value={Number(form["estoque_minimo"] ?? 0)}
+                  onChange={(e) => setForm({ ...form, estoque_minimo: Number(e.target.value) })}
+                />
+              </Campo>
+              <Campo rotulo="Compatibilidade" className="sm:col-span-2">
+                <Area
+                  value={String(form["compatibilidade"] ?? "")}
+                  onChange={(e) => setForm({ ...form, compatibilidade: e.target.value })}
+                  placeholder="Aparelhos em que essa peça serve. Ex: iPhone 11 / 11 Pro, Galaxy A20"
                 />
               </Campo>
             </>
