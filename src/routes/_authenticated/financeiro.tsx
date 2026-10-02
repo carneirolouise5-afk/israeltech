@@ -29,9 +29,13 @@ import {
   useRemover,
   useSalvar,
   type Ordem,
+  type Produto,
   type Transacao,
+  type Venda,
 } from "@/lib/db";
 import { brl, brlExato, dataBr, hojeIso } from "@/lib/format";
+import { ehAReceber, ehDespesa, ehReceitaConfirmada, valorAbs } from "@/lib/financas";
+import { LucroDoMes } from "@/components/app/lucro-do-mes";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({
@@ -95,14 +99,10 @@ function FinanceiroPage() {
   }, [transacoes, periodo, filtro]);
 
   const resumo = useMemo(() => {
-    const receitas = lista
-      .filter((t) => t.categoria !== "Despesas fixas" && t.status === "Concluído")
-      .reduce((s, t) => s + Number(t.valor), 0);
-    const despesas = lista
-      .filter((t) => t.categoria === "Despesas fixas")
-      .reduce((s, t) => s + Number(t.valor), 0);
+    const receitas = lista.filter(ehReceitaConfirmada).reduce((s, t) => s + valorAbs(t), 0);
+    const despesas = lista.filter(ehDespesa).reduce((s, t) => s + valorAbs(t), 0);
     const aReceber =
-      lista.filter((t) => t.status === "Pendente").reduce((s, t) => s + Number(t.valor), 0) +
+      lista.filter(ehAReceber).reduce((s, t) => s + valorAbs(t), 0) +
       (ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0);
     return { receitas, despesas, saldo: receitas - despesas, aReceber };
   }, [lista, ordens]);
@@ -112,12 +112,8 @@ function FinanceiroPage() {
     return MESES.map((mes, i) => {
       const prefixo = `${ano}-${String(i + 1).padStart(2, "0")}`;
       const doMes = (transacoes ?? []).filter((t) => t.data.startsWith(prefixo));
-      const receita = doMes
-        .filter((t) => t.categoria !== "Despesas fixas" && t.status === "Concluído")
-        .reduce((s, t) => s + Number(t.valor), 0);
-      const despesa = doMes
-        .filter((t) => t.categoria === "Despesas fixas")
-        .reduce((s, t) => s + Number(t.valor), 0);
+      const receita = doMes.filter(ehReceitaConfirmada).reduce((s, t) => s + valorAbs(t), 0);
+      const despesa = doMes.filter(ehDespesa).reduce((s, t) => s + valorAbs(t), 0);
       return { mes, receita, despesa, lucro: receita - despesa };
     });
   }, [transacoes]);
