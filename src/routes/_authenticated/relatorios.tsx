@@ -61,15 +61,17 @@ function RelatoriosPage() {
   const [periodo, setPeriodo] = useState<PeriodoRelatorio>("30");
 
   const kpis = useMemo(() => {
-    const os = ordens ?? [];
+    const os = (ordens ?? []).filter((o) => o.status !== "Interrompido");
     const receitaOs = os.reduce((s, o) => s + Number(o.valor), 0);
-    const custoOs = os.reduce((s, o) => s + Number(o.custo), 0);
     const receitaVendas = (vendas ?? []).reduce((s, v) => s + Number(v.total), 0);
-    const despesas = (transacoes ?? [])
-      .filter((t) => t.categoria === "Despesas fixas")
-      .reduce((s, t) => s + Number(t.valor), 0);
-    const receita = receitaOs + receitaVendas;
-    const lucro = receita - custoOs - despesas;
+    const calc = calcularLucro(() => true, {
+      transacoes: transacoes ?? [],
+      vendas: vendas ?? [],
+      produtos: produtos ?? [],
+      ordens: ordens ?? [],
+    });
+    const receita = calc.receitas;
+    const lucro = calc.lucro;
     const aprovados = (orcamentos ?? []).filter((o) => o.status === "Aprovado");
     return {
       receita,
