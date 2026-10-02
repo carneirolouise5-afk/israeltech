@@ -87,7 +87,7 @@ function RelatoriosPage() {
         : 0,
       lucroOrcamentos: aprovados.reduce((s, o) => s + totalOrcamento(o).lucro, 0),
     };
-  }, [ordens, orcamentos, vendas, transacoes]);
+  }, [ordens, orcamentos, vendas, transacoes, produtos]);
 
   const aparelhos = useMemo(() => {
     const mapa = new Map<string, { qtd: number; valor: number }>();
