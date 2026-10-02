@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { calcularLucro, ehAReceber, valorAbs } from "./financas";
 import { brlExato, dataBr } from "./format";
 import { chaveServico, saldoOrdem, totalOrcamento } from "./db";
 import type {
