@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { calcularLucro } from "@/lib/financas";
 import { useMemo, useState } from "react";
 import { BarChart3, FileDown, Wrench } from "lucide-react";
 import { toast } from "sonner";
@@ -61,15 +62,17 @@ function RelatoriosPage() {
   const [periodo, setPeriodo] = useState<PeriodoRelatorio>("30");
 
   const kpis = useMemo(() => {
-    const os = ordens ?? [];
+    const os = (ordens ?? []).filter((o) => o.status !== "Interrompido");
     const receitaOs = os.reduce((s, o) => s + Number(o.valor), 0);
-    const custoOs = os.reduce((s, o) => s + Number(o.custo), 0);
     const receitaVendas = (vendas ?? []).reduce((s, v) => s + Number(v.total), 0);
-    const despesas = (transacoes ?? [])
-      .filter((t) => t.categoria === "Despesas fixas")
-      .reduce((s, t) => s + Number(t.valor), 0);
-    const receita = receitaOs + receitaVendas;
-    const lucro = receita - custoOs - despesas;
+    const calc = calcularLucro(() => true, {
+      transacoes: transacoes ?? [],
+      vendas: vendas ?? [],
+      produtos: produtos ?? [],
+      ordens: ordens ?? [],
+    });
+    const receita = calc.receitas;
+    const lucro = calc.lucro;
     const aprovados = (orcamentos ?? []).filter((o) => o.status === "Aprovado");
     return {
       receita,
@@ -84,7 +87,7 @@ function RelatoriosPage() {
         : 0,
       lucroOrcamentos: aprovados.reduce((s, o) => s + totalOrcamento(o).lucro, 0),
     };
-  }, [ordens, orcamentos, vendas, transacoes]);
+  }, [ordens, orcamentos, vendas, transacoes, produtos]);
 
   const aparelhos = useMemo(() => {
     const mapa = new Map<string, { qtd: number; valor: number }>();

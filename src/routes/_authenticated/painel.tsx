@@ -31,6 +31,7 @@ import {
   type Transacao,
 } from "@/lib/db";
 import { brl, dataBr, diasRestantes } from "@/lib/format";
+import { ehDespesa, ehReceitaConfirmada, valorAbs } from "@/lib/financas";
 
 export const Route = createFileRoute("/_authenticated/painel")({
   head: () => ({
@@ -68,10 +69,10 @@ function PainelPage() {
   const prontas = listaOrdens.filter((o) => o.status === "Pronto");
   const atrasadas = abertas.filter((o) => o.previsao && diasRestantes(o.previsao) < 0);
   const receber = listaOrdens.filter((o) => saldoOrdem(o) > 0);
-  const entradas = listaTransacoes.filter((t) => t.valor > 0 && t.status === "Concluído");
-  const saidas = listaTransacoes.filter((t) => t.valor < 0);
-  const faturamento = entradas.reduce((s, t) => s + Number(t.valor), 0);
-  const despesas = Math.abs(saidas.reduce((s, t) => s + Number(t.valor), 0));
+  const entradas = listaTransacoes.filter(ehReceitaConfirmada);
+  const saidas = listaTransacoes.filter(ehDespesa);
+  const faturamento = entradas.reduce((s, t) => s + valorAbs(t), 0);
+  const despesas = saidas.reduce((s, t) => s + valorAbs(t), 0);
   const estoqueBaixo = (produtos.data ?? []).filter((p) => p.estoque <= p.estoque_minimo);
   const garantiasVencendo = (garantias.data ?? []).filter((g) => {
     const d = diasRestantes(g.vence_em);
@@ -86,8 +87,8 @@ function PainelPage() {
     const chave = (t.data || "").slice(0, 7);
     if (!chave) return;
     const atual = porMes.get(chave) ?? { mes: chave, entradas: 0, saidas: 0 };
-    if (Number(t.valor) > 0) atual.entradas += Number(t.valor);
-    else atual.saidas += Math.abs(Number(t.valor));
+    if (ehDespesa(t)) atual.saidas += valorAbs(t);
+    else if (ehReceitaConfirmada(t)) atual.entradas += valorAbs(t);
     porMes.set(chave, atual);
   });
   const grafico = [...porMes.values()]

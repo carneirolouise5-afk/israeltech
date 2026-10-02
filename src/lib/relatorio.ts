@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { calcularLucro, ehAReceber, valorAbs } from "./financas";
 import { brlExato, dataBr } from "./format";
 import { chaveServico, saldoOrdem, totalOrcamento } from "./db";
 import type {
@@ -144,20 +145,19 @@ export function pdfRelatorioCompleto(
   );
   const clientes = dados.clientes.filter((c) => dentro(c.created_at, inicio, fim));
 
-  const receitaOs = ordens.reduce((s, o) => s + Number(o.valor), 0);
-  const custoOs = ordens.reduce((s, o) => s + Number(o.custo), 0);
+  const receitaOs = ordens
+    .filter((o) => o.status !== "Interrompido")
+    .reduce((s, o) => s + Number(o.valor), 0);
   const receitaVendas = vendas.reduce((s, v) => s + Number(v.total), 0);
-  const entradas = transacoes
-    .filter((t) => t.categoria !== "Despesas fixas" && t.status === "Concluído")
-    .reduce((s, t) => s + Number(t.valor), 0);
-  const despesas = transacoes
-    .filter((t) => t.categoria === "Despesas fixas")
-    .reduce((s, t) => s + Number(t.valor), 0);
+  const calc = calcularLucro((d) => dentro(d, inicio, fim), dados);
+  const custoOs = calc.custoOs + calc.custoVendas;
+  const entradas = calc.receitas;
+  const despesas = calc.despesas;
   const aReceber =
-    transacoes.filter((t) => t.status === "Pendente").reduce((s, t) => s + Number(t.valor), 0) +
+    transacoes.filter(ehAReceber).reduce((s, t) => s + valorAbs(t), 0) +
     ordens.reduce((s, o) => s + saldoOrdem(o), 0);
-  const receita = receitaOs + receitaVendas;
-  const lucro = receita - custoOs - despesas;
+  const receita = calc.receitas;
+  const lucro = calc.lucro;
 
   cabecalho();
   doc.setFont("helvetica", "bold").setFontSize(17);

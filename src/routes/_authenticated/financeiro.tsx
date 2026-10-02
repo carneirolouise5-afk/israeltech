@@ -29,9 +29,13 @@ import {
   useRemover,
   useSalvar,
   type Ordem,
+  type Produto,
   type Transacao,
+  type Venda,
 } from "@/lib/db";
 import { brl, brlExato, dataBr, hojeIso } from "@/lib/format";
+import { ehAReceber, ehDespesa, ehReceitaConfirmada, valorAbs } from "@/lib/financas";
+import { LucroDoMes } from "@/components/app/lucro-do-mes";
 
 export const Route = createFileRoute("/_authenticated/financeiro")({
   head: () => ({
@@ -76,6 +80,9 @@ const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "o
 function FinanceiroPage() {
   const { data: transacoes, isLoading } = useLista<Transacao>("transacoes", "data");
   const { data: ordens } = useLista<Ordem>("ordens", "entrada");
+  const { data: vendas } = useLista<Venda>("vendas", "data");
+  const { data: produtos } = useLista<Produto>("produtos", "nome", true);
+  const [visao, setVisao] = useState<"lucro" | "caixa">("lucro");
   const salvar = useSalvar<Partial<Transacao> & { id?: string }>("transacoes");
   const remover = useRemover("transacoes");
 
@@ -95,14 +102,10 @@ function FinanceiroPage() {
   }, [transacoes, periodo, filtro]);
 
   const resumo = useMemo(() => {
-    const receitas = lista
-      .filter((t) => t.categoria !== "Despesas fixas" && t.status === "Concluído")
-      .reduce((s, t) => s + Number(t.valor), 0);
-    const despesas = lista
-      .filter((t) => t.categoria === "Despesas fixas")
-      .reduce((s, t) => s + Number(t.valor), 0);
+    const receitas = lista.filter(ehReceitaConfirmada).reduce((s, t) => s + valorAbs(t), 0);
+    const despesas = lista.filter(ehDespesa).reduce((s, t) => s + valorAbs(t), 0);
     const aReceber =
-      lista.filter((t) => t.status === "Pendente").reduce((s, t) => s + Number(t.valor), 0) +
+      lista.filter(ehAReceber).reduce((s, t) => s + valorAbs(t), 0) +
       (ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0);
     return { receitas, despesas, saldo: receitas - despesas, aReceber };
   }, [lista, ordens]);
@@ -112,12 +115,8 @@ function FinanceiroPage() {
     return MESES.map((mes, i) => {
       const prefixo = `${ano}-${String(i + 1).padStart(2, "0")}`;
       const doMes = (transacoes ?? []).filter((t) => t.data.startsWith(prefixo));
-      const receita = doMes
-        .filter((t) => t.categoria !== "Despesas fixas" && t.status === "Concluído")
-        .reduce((s, t) => s + Number(t.valor), 0);
-      const despesa = doMes
-        .filter((t) => t.categoria === "Despesas fixas")
-        .reduce((s, t) => s + Number(t.valor), 0);
+      const receita = doMes.filter(ehReceitaConfirmada).reduce((s, t) => s + valorAbs(t), 0);
+      const despesa = doMes.filter(ehDespesa).reduce((s, t) => s + valorAbs(t), 0);
       return { mes, receita, despesa, lucro: receita - despesa };
     });
   }, [transacoes]);
@@ -128,7 +127,7 @@ function FinanceiroPage() {
       return;
     }
     try {
-      await salvar.mutateAsync({ ...form, valor: Number(form.valor) || 0 });
+      await salvar.mutateAsync({ ...form, valor: Math.abs(Number(form.valor) || 0) });
       toast.success(form.id ? "Lançamento atualizado." : "Lançamento registrado.");
       setAberto(false);
     } catch (e) {
@@ -155,6 +154,34 @@ function FinanceiroPage() {
         }
       />
 
+      <div className="mb-4 inline-flex rounded-xl border border-border bg-card p-1">
+        {(
+          [
+            ["lucro", "Lucro do mês"],
+            ["caixa", "Fluxo de caixa"],
+          ] as const
+        ).map(([v, r]) => (
+          <button
+            key={v}
+            onClick={() => setVisao(v)}
+            className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${
+              visao === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
+            }`}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+
+      {visao === "lucro" ? (
+        <LucroDoMes
+          transacoes={transacoes ?? []}
+          vendas={vendas ?? []}
+          produtos={produtos ?? []}
+          ordens={ordens ?? []}
+        />
+      ) : (
+        <>
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Receitas", brl(resumo.receitas), "entradas confirmadas", "text-success"],
@@ -240,7 +267,7 @@ function FinanceiroPage() {
         ) : (
           <ul className="divide-y divide-border">
             {lista.map((t) => {
-              const saida = t.categoria === "Despesas fixas";
+              const saida = ehDespesa(t);
               return (
                 <li key={t.id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
                   <span
@@ -267,7 +294,7 @@ function FinanceiroPage() {
                     }`}
                   >
                     {saida ? "-" : "+"}
-                    {brlExato(Number(t.valor))}
+                    {brlExato(valorAbs(t))}
                   </span>
                   <div className="flex gap-1.5">
                     <Botao
@@ -296,6 +323,9 @@ function FinanceiroPage() {
           </ul>
         )}
       </Painel>
+
+        </>
+      )}
 
       <Modal
         aberto={aberto}
