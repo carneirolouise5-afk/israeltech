@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { calcularLucro } from "@/lib/financas";
 import { useMemo, useState } from "react";
 import { BarChart3, FileDown, Wrench } from "lucide-react";
 import { toast } from "sonner";
