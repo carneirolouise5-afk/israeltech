@@ -24,7 +24,8 @@ export function LucroDoMes(props: {
 
   const r = useMemo(() => calcularLucro((d) => (d || "").startsWith(mes), props), [mes, props]);
   const anterior = useMemo(() => {
-    const [a, m] = mes.split("-").map(Number);
+    const a = Number(mes.slice(0, 4));
+    const m = Number(mes.slice(5, 7));
     const p = m === 1 ? `${a - 1}-12` : `${a}-${String(m - 1).padStart(2, "0")}`;
     return calcularLucro((d) => (d || "").startsWith(p), props).lucro;
   }, [mes, props]);
