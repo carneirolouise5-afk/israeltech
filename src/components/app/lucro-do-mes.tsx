@@ -36,9 +36,10 @@ export function LucroDoMes(props: {
   const linhas: [string, number, string][] = [
     ["Dinheiro que entrou (receitas confirmadas)", r.receitas, "text-success"],
     ["(−) Custo dos produtos vendidos", -r.custoVendas, "text-destructive"],
-    ["(−) Custo de peças usadas nos reparos", -r.custoOs, "text-destructive"],
     ["= Lucro bruto", r.lucroBruto, ""],
-    ["(−) Despesas da loja", -r.despesas, "text-destructive"],
+    ["(−) Despesas da loja", -r.despesasLoja, "text-destructive"],
+    ["(−) Despesas com peças usadas nos reparos", -r.custoOs, "text-destructive"],
+    ["= Total de despesas", -r.despesas, "text-destructive"],
   ];
 
   return (

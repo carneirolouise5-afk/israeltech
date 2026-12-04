@@ -21,6 +21,7 @@ export interface ResumoLucro {
   custoOs: number;
   ordensComCusto: { numero: string; aparelho: string; valor: number; custo: number }[];
   despesas: number;
+  despesasLoja: number;
   despesasLista: { descricao: string; valor: number; status: string }[];
   lucroBruto: number;
   lucro: number;
@@ -30,7 +31,7 @@ export interface ResumoLucro {
 
 /**
  * Lucro de um período (regime de caixa):
- * receitas confirmadas − custo dos produtos vendidos − custo das peças das OS − despesas.
+ * receitas confirmadas − custo dos produtos vendidos − despesas (despesas da loja + peças das OS).
  * Cada real é contado uma única vez: receitas vêm só do Financeiro (vendas e pagamentos
  * de OS já geram lançamento lá), custos vêm do cadastro do produto/OS.
  */
@@ -71,9 +72,11 @@ export function calcularLucro(
   const custoOs = ordensComCusto.reduce((s, o) => s + o.custo, 0);
 
   const despesasTx = tx.filter(ehDespesa);
-  const despesas = despesasTx.reduce((s, t) => s + valorAbs(t), 0);
+  const despesasLoja = despesasTx.reduce((s, t) => s + valorAbs(t), 0);
+  // Regra da loja: custo de peças das OS SEMPRE entra como despesa.
+  const despesas = despesasLoja + custoOs;
 
-  const lucroBruto = receitas - custoVendas - custoOs;
+  const lucroBruto = receitas - custoVendas;
   const lucro = lucroBruto - despesas;
   return {
     receitas,
@@ -83,6 +86,7 @@ export function calcularLucro(
     custoOs,
     ordensComCusto,
     despesas,
+    despesasLoja,
     despesasLista: despesasTx
       .map((t) => ({ descricao: t.descricao, valor: valorAbs(t), status: t.status }))
       .sort((a, b) => b.valor - a.valor),

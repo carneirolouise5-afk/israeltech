@@ -103,12 +103,21 @@ function FinanceiroPage() {
 
   const resumo = useMemo(() => {
     const receitas = lista.filter(ehReceitaConfirmada).reduce((s, t) => s + valorAbs(t), 0);
-    const despesas = lista.filter(ehDespesa).reduce((s, t) => s + valorAbs(t), 0);
+    const hoje = hojeIso();
+    const prefixo = periodo === "mes" ? hoje.slice(0, 7) : periodo === "ano" ? hoje.slice(0, 4) : "";
+    // Custo de peças das OS sempre conta como despesa.
+    const pecas =
+      filtro === "Todas" || filtro === "Despesas fixas"
+        ? (ordens ?? [])
+            .filter((o) => o.status !== "Interrompido" && (o.entrada || "").startsWith(prefixo))
+            .reduce((s, o) => s + (Number(o.custo) || 0), 0)
+        : 0;
+    const despesas = lista.filter(ehDespesa).reduce((s, t) => s + valorAbs(t), 0) + pecas;
     const aReceber =
       lista.filter(ehAReceber).reduce((s, t) => s + valorAbs(t), 0) +
       (ordens ?? []).reduce((s, o) => s + saldoOrdem(o), 0);
     return { receitas, despesas, saldo: receitas - despesas, aReceber };
-  }, [lista, ordens]);
+  }, [lista, ordens, periodo, filtro]);
 
   const grafico = useMemo(() => {
     const ano = hojeIso().slice(0, 4);
@@ -185,7 +194,7 @@ function FinanceiroPage() {
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           ["Receitas", brl(resumo.receitas), "entradas confirmadas", "text-success"],
-          ["Despesas", brl(resumo.despesas), "saídas do período", "text-destructive"],
+          ["Despesas", brl(resumo.despesas), "saídas + peças dos reparos", "text-destructive"],
           ["Lucro", brl(resumo.saldo), "receitas menos despesas", ""],
           ["A receber", brl(resumo.aReceber), "pendências e saldo devedor de OS", "text-warning"],
         ].map(([rotulo, valor, nota, cor]) => (

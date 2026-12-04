@@ -150,7 +150,7 @@ export function pdfRelatorioCompleto(
     .reduce((s, o) => s + Number(o.valor), 0);
   const receitaVendas = vendas.reduce((s, v) => s + Number(v.total), 0);
   const calc = calcularLucro((d) => dentro(d, inicio, fim), dados);
-  const custoOs = calc.custoOs + calc.custoVendas;
+  const custoOs = calc.custoVendas;
   const entradas = calc.receitas;
   const despesas = calc.despesas;
   const aReceber =
@@ -173,14 +173,15 @@ export function pdfRelatorioCompleto(
   paragrafo(
     `No período foram abertas ${ordens.length} ordens de serviço, criados ${orcamentos.length} orçamentos e ` +
       `registradas ${vendas.length} vendas de produtos. A receita total somou ${brlExato(receita)}, com ` +
-      `${brlExato(custoOs)} de custo em peças/serviços e ${brlExato(despesas)} de despesas fixas, ` +
+      `${brlExato(custoOs)} de custo dos produtos vendidos e ${brlExato(despesas)} de despesas (incluindo ${brlExato(calc.custoOs)} em peças dos reparos), ` +
       `resultando em um lucro estimado de ${brlExato(lucro)}.`,
   );
   linha("Receita de reparos (ordens de serviço)", brlExato(receitaOs));
   linha("Receita de vendas de produtos", brlExato(receitaVendas));
   linha("Entradas confirmadas no financeiro", brlExato(entradas));
-  linha("Custo de peças e serviços", `- ${brlExato(custoOs)}`);
-  linha("Despesas fixas", `- ${brlExato(despesas)}`);
+  linha("Custo dos produtos vendidos", `- ${brlExato(custoOs)}`);
+  linha("Despesas da loja", `- ${brlExato(calc.despesasLoja)}`);
+  linha("Despesas com peças dos reparos", `- ${brlExato(calc.custoOs)}`);
   linha("Valores ainda a receber", brlExato(aReceber));
   linha("Lucro estimado do período", brlExato(lucro), true);
   linha(
