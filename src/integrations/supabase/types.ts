@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.15"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -64,6 +65,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cidade?: string
           created_at?: string
@@ -98,6 +100,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_path: string
@@ -129,6 +132,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           categoria?: string
           contato?: string
@@ -164,6 +168,7 @@ export type Database = {
           user_id: string
           vence_em: string
         }
+        ComputedFields: never
         Insert: {
           cliente_nome?: string
           cliente_telefone?: string
@@ -202,11 +207,12 @@ export type Database = {
           numero: string
           problema: string
           senha: string
-          servicos: Json
+          servicos: NonNullable<Json>
           status: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           acessorios?: string
           aparelho?: string
@@ -218,7 +224,7 @@ export type Database = {
           numero: string
           problema?: string
           senha?: string
-          servicos?: Json
+          servicos?: NonNullable<Json>
           status?: string
           updated_at?: string
           user_id: string
@@ -234,7 +240,7 @@ export type Database = {
           numero?: string
           problema?: string
           senha?: string
-          servicos?: Json
+          servicos?: NonNullable<Json>
           status?: string
           updated_at?: string
           user_id?: string
@@ -274,6 +280,7 @@ export type Database = {
           valor: number
           valor_pago: number
         }
+        ComputedFields: never
         Insert: {
           acessorios?: string
           aparelho?: string
@@ -345,6 +352,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           codigo?: string
           compatibilidade?: string
@@ -391,6 +399,7 @@ export type Database = {
           user_id: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           cnpj?: string
           created_at?: string
@@ -451,6 +460,7 @@ export type Database = {
           user_id: string
           venda: number
         }
+        ComputedFields: never
         Insert: {
           bateria?: number | null
           beneficios?: string
@@ -509,6 +519,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           comissao?: number
           created_at?: string
@@ -542,6 +553,7 @@ export type Database = {
           user_id: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           categoria?: string
           created_at?: string
@@ -584,6 +596,7 @@ export type Database = {
           user_id: string
           valor_unitario: number
         }
+        ComputedFields: never
         Insert: {
           cliente_nome?: string
           cliente_telefone?: string
